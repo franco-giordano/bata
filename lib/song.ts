@@ -13,6 +13,8 @@ export interface Hit {
   readonly velocity: number;
 }
 
+export type MeasureHits = Record<Instrument, Hit[]>;
+
 export interface Song {
   readonly id: string;
   readonly title: string;
@@ -63,7 +65,7 @@ export function validateSong(song: Song): Song {
 
 export function groupMeasures(song: Song) {
   const length = measureTicks(song.ppqn, song.timeSignature);
-  const bars = Array.from({ length: song.bars }, (): Record<Instrument, Hit[]> => ({
+  const bars = Array.from({ length: song.bars }, (): MeasureHits => ({
     hihat: [], snare: [], kick: [],
   }));
   for (const hit of song.hits) {

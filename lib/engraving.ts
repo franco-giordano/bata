@@ -1,9 +1,8 @@
-import { Barline, Beam, Formatter, Fraction, Renderer, Stave, StaveNote, Stem, Tuplet, Voice } from "vexflow/bravura";
-import { instruments, type Hit, type Instrument, type Song } from "./song";
+import { Annotation, Barline, Beam, Formatter, Fraction, Renderer, Stave, StaveNote, Stem, Tuplet, Voice } from "vexflow/bravura";
+import { instruments, type Hit, type MeasureHits, type Song } from "./song";
 import { noteMarkKey } from "./take";
 
 const staffHeight = 150;
-export type MeasureHits = Record<Instrument, Hit[]>;
 
 interface EngravedNote {
   tick: number;
@@ -15,6 +14,7 @@ export interface MeasureLayout {
   x: number;
   width: number;
   hits: MeasureHits;
+  final: boolean;
 }
 
 export interface Position {
@@ -28,16 +28,29 @@ export interface EngravedMeasure {
 }
 
 const keys = { hihat: "g/5/x2", snare: "c/5", kick: "f/4" };
+const repeatLabels = { hihat: "HH", snare: "R", kick: "B" };
 
 function writeNote(hits: readonly Hit[], duration: number, lower: boolean, wholeRest = false) {
-  return new StaveNote({
+  const noteKeys = [...new Set(hits.map(hit => keys[hit.instrument]))];
+  const note = new StaveNote({
     clef: "percussion",
-    keys: hits.length ? [...new Set(hits.map(hit => keys[hit.instrument]))] : ["b/4"],
+    keys: noteKeys.length ? noteKeys : ["b/4"],
     duration: hits.length ? String(duration) : `${duration}r`,
     stemDirection: lower ? Stem.DOWN : Stem.UP,
     alignCenter: wholeRest,
     restLine: hits.length || wholeRest ? undefined : lower ? 0 : 3,
   });
+  if (hits.length > noteKeys.length) {
+    const label = instruments.flatMap(instrument => {
+      const count = hits.filter(hit => hit.instrument === instrument).length;
+      return count > 1 ? [`${noteKeys.length > 1 ? repeatLabels[instrument] : ""}×${count}`] : [];
+    }).join(" ");
+    note.addModifier(new Annotation(label)
+      .setFont("Reddit Mono Variable", 11)
+      .setVerticalJustification(lower ? "bottom" : "top")
+      .setTextBaseline(lower ? 145 : 12));
+  }
+  return note;
 }
 
 function writeVoice(hits: readonly Hit[], song: Song, length: number, lower: boolean, wholeRest: boolean) {
@@ -111,13 +124,13 @@ export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayou
   context.setFillStyle("#1a1917").setStrokeStyle("#1a1917");
   host.querySelector("svg")?.setAttribute("aria-hidden", "true");
 
-  return measures.map(({ bar, x, width, hits }, index): EngravedMeasure => {
+  return measures.map(({ bar, x, width, hits, final }, index): EngravedMeasure => {
     const stave = new Stave(x, 21, width, { clef: "percussion" }).setContext(context);
     if (index > 0) stave.setBegBarType(Barline.type.NONE);
     if (bar === 0) {
       stave.addClef("percussion").addTimeSignature(song.timeSignature.join("/"));
     }
-    if (bar === song.bars - 1) stave.setEndBarType(Barline.type.END);
+    if (final) stave.setEndBarType(Barline.type.END);
     stave.draw();
 
     const upper = [...hits.hihat, ...hits.snare];

@@ -1,6 +1,6 @@
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import type { EngravedMeasure, MeasureLayout, Position } from "../lib/engraving";
-import { groupMeasures, instrumentNames, instruments, type Song } from "../lib/song";
+import { groupMeasures, instrumentNames, instruments, type MeasureHits, type Song } from "../lib/song";
 import { noteMarkKey, type ScoreMark } from "../lib/take";
 
 type EngraveRow = typeof import("../lib/engraving").engraveRow;
@@ -11,7 +11,7 @@ interface MeasureView {
 }
 
 export interface ScoreView {
-  showPosition(tick: number): MeasureView | undefined;
+  showPosition(tick?: number): MeasureView | undefined;
 }
 
 function xAtTick(positions: readonly Position[], tick: number) {
@@ -24,8 +24,11 @@ function xAtTick(positions: readonly Position[], tick: number) {
 
 const noMarks: readonly ScoreMark[] = [];
 
-export const Score = memo(function Score({ song, length, ref, marks = noMarks, barOffset = 0 }: {
+export const Score = memo(function Score({
+  song, length, ref, marks = noMarks, barOffset = 0, recorded, showFinal = true,
+}: {
   song: Song; length: number; ref?: Ref<ScoreView>; marks?: readonly ScoreMark[]; barOffset?: number;
+  recorded?: readonly MeasureHits[]; showFinal?: boolean;
 }) {
   const sheet = useRef<HTMLDivElement>(null);
   const views = useRef<MeasureView[]>([]);
@@ -33,7 +36,8 @@ export const Score = memo(function Score({ song, length, ref, marks = noMarks, b
   const [width, setWidth] = useState(0);
   const [engrave, setEngrave] = useState<EngraveRow>();
   const [error, setError] = useState(false);
-  const bars = useMemo(() => groupMeasures(song), [song]);
+  const bars = useMemo(() => recorded ?? groupMeasures(song), [recorded, song]);
+  const barCount = bars.length;
   const marksByBar = useMemo(() => {
     const grouped = new Map<number, ScoreMark[]>();
     for (const mark of marks) {
@@ -54,13 +58,14 @@ export const Score = memo(function Score({ song, length, ref, marks = noMarks, b
       let x = 1;
       rows.push(bars.slice(first, first + perRow).map((hits, index) => {
         const width = barWidth + (index === 0 ? clefSpace : 0);
-        const measure = { bar: first + index, x, width, hits };
+        const bar = first + index;
+        const measure = { bar, x, width, hits, final: showFinal && bar === bars.length - 1 };
         x += width;
         return measure;
       }));
     }
     return rows;
-  }, [bars, width]);
+  }, [bars, showFinal, width]);
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
@@ -75,17 +80,17 @@ export const Score = memo(function Score({ song, length, ref, marks = noMarks, b
 
   useImperativeHandle(ref, () => ({
     showPosition(tick) {
-      const bar = Math.min(song.bars - 1, Math.floor(tick / length));
+      const bar = tick === undefined ? -1 : Math.min(barCount - 1, Math.floor(tick / length));
       const view = views.current[bar];
       if (view !== current.current) {
         current.current?.element.removeAttribute("data-active");
         view?.element.setAttribute("data-active", "true");
         current.current = view;
       }
-      if (view) view.element.style.setProperty("--playhead-x", `${xAtTick(view.positions, tick - bar * length)}px`);
+      if (view && tick !== undefined) view.element.style.setProperty("--playhead-x", `${xAtTick(view.positions, tick - bar * length)}px`);
       return view;
     },
-  }), [length, song.bars]);
+  }), [length, barCount]);
 
   return <div ref={sheet} className="sheet" role="group" aria-label="Partitura de batería">
     {error && <p role="alert">No se pudo dibujar la partitura.</p>}
@@ -96,7 +101,7 @@ export const Score = memo(function Score({ song, length, ref, marks = noMarks, b
   </div>;
 });
 
-function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, barOffset }: {
+const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, barOffset }: {
   measures: readonly MeasureLayout[];
   engrave: EngraveRow;
   song: Song;
@@ -153,4 +158,18 @@ function ScoreRow({ measures, engrave, song, length, width, views, onError, mark
             style={{ left: xAtTick(engraved[index].positions, mark.tick) }}>+</span>)}
       </div>)}
   </div>;
-}
+}, (previous, next) =>
+  previous.engrave === next.engrave &&
+  previous.song === next.song &&
+  previous.length === next.length &&
+  previous.width === next.width &&
+  previous.views === next.views &&
+  previous.onError === next.onError &&
+  previous.marks === next.marks &&
+  previous.barOffset === next.barOffset &&
+  previous.measures.length === next.measures.length &&
+  previous.measures.every(({ bar, x, width, hits, final }, index) => {
+    const measure = next.measures[index];
+    return bar === measure.bar && x === measure.x && width === measure.width && hits === measure.hits && final === measure.final;
+  }),
+);

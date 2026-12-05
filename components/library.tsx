@@ -24,7 +24,12 @@ export function Library({ songs }: { songs: readonly Song[] }) {
       <div className="library-width wordmark"><span className="brand-icon"><Icon name="brand" size={20} /></span>Bata</div>
     </header>
     <main className="library-width library">
-      <h1>Biblioteca</h1>
+      <div className="library-title">
+        <h1>Biblioteca</h1>
+        <Link href="/practice/free/" className="small-button free-link">
+          <Icon name="pad" size={17} /> Modo libre
+        </Link>
+      </div>
       <div className="search">
         <Icon name="search" size={20} />
         <input type="search" aria-label="Buscar ejercicios" placeholder="Buscar ejercicios…" value={query}

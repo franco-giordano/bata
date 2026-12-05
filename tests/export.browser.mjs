@@ -293,3 +293,67 @@ test("Arduino hits color the live score and appear in the finished take", { time
     await page.close();
   }
 });
+
+test("free recording writes assigned pads onto the score and retains the take on stop", { timeout: 12000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  try {
+    await installSerialFixture(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("bata2.pad.assignments", JSON.stringify({
+        '["arduino","1"]': "kick", '["arduino","2"]': "snare",
+      }));
+      window.freeClicks = [];
+      const { start } = OscillatorNode.prototype;
+      OscillatorNode.prototype.start = function (time) {
+        window.freeClicks.push({ time, context: this.context, pitch: this.frequency.value });
+        return start.call(this, time);
+      };
+    });
+    await page.goto(origin);
+    await page.getByRole("link", { name: "Modo libre" }).click();
+    await page.waitForURL("**/practice/free/");
+    const record = page.getByRole("button", { name: "Grabar", exact: true });
+    assert.ok(await record.isDisabled());
+    await page.getByRole("button", { name: "Pad", exact: true }).click();
+    await page.getByRole("button", { name: "Conectar Arduino" }).click();
+    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
+    const tempo = page.getByRole("spinbutton", { name: "BPM" });
+    await tempo.fill("240");
+    await tempo.press("Enter");
+    const click = page.getByRole("button", { name: "Metrónomo" });
+    assert.equal(await click.getAttribute("aria-pressed"), "true");
+    await record.click();
+    await page.waitForFunction(() => window.freeClicks[0]?.context.getOutputTimestamp().performanceTime > 0);
+    await page.evaluate(() => {
+      const { context, time } = window.freeClicks[0];
+      for (const [ids, seconds] of [[[1, 2], 1.27], [[1], 2.24], [[1], 2.27]]) {
+        const stamp = context.getOutputTimestamp();
+        const expected = stamp.performanceTime + (time + seconds - stamp.contextTime) * 1000;
+        setTimeout(() => {
+          const onset = Math.floor(performance.now() - 15);
+          window.serialData(ids.map(id => `${id},800,${onset}\n`).join(""));
+        }, expected + 15 - performance.now());
+      }
+    });
+    await page.getByRole("img", { name: /Compás 1.*Redoblante: 1 golpes.*Bombo: 1 golpes/ }).waitFor();
+    await page.getByRole("img", { name: /Compás 2.*Bombo: 2 golpes/ }).waitFor();
+    await page.getByText("×2", { exact: true }).waitFor();
+    assert.equal(await page.locator('[data-active="true"]').getAttribute("data-measure"), "2");
+    const intervals = await page.evaluate(() => window.freeClicks.slice(0, 5).map(({ time, pitch }) => ({ time, pitch })));
+    assert.deepEqual(intervals.map(({ pitch }) => pitch), [1400, 950, 950, 950, 1400]);
+    assert.ok(intervals.slice(1).every(({ time }, index) => Math.abs(time - intervals[index].time - .25) < .001));
+    await click.click();
+    assert.equal(await click.getAttribute("aria-pressed"), "false");
+    await page.getByRole("button", { name: "Detener grabación" }).click();
+    await page.getByText("Grabación detenida").waitFor();
+    assert.equal(await page.locator("[data-measure]").count(), 2);
+    assert.equal(await page.locator("[data-active]").count(), 0);
+    assert.equal(await page.getByRole("heading", { name: "Resultados de la toma" }).count(), 0);
+    await record.click();
+    await page.getByRole("img", { name: "Compás 1. Silencio" }).waitFor();
+    assert.equal(await page.locator("[data-measure]").count(), 1);
+  } finally {
+    await page.close();
+  }
+});
