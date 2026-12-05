@@ -1,0 +1,295 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, resolve, sep } from "node:path";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+
+const root = resolve("out");
+const mime = {
+  ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+  ".woff2": "font/woff2", ".wav": "audio/wav", ".txt": "text/plain",
+};
+const server = createServer(async (request, response) => {
+  const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+  const file = resolve(root, "." + (path.endsWith("/") ? path + "index.html" : path));
+  try {
+    if (!file.startsWith(root + sep)) throw new Error("Outside export directory");
+    const contents = await readFile(file);
+    response.writeHead(200, { "Content-Type": mime[extname(file)] ?? "application/octet-stream" });
+    response.end(contents);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+
+let browser;
+let origin;
+before(async () => {
+  assert.ok(existsSync(resolve(root, "index.html")), "Run npm run build before testing the static export.");
+  const executablePath = process.env.BATA2_CHROMIUM ??
+    ["/usr/bin/chromium", "/usr/bin/chromium-browser"].find(existsSync);
+  browser = await chromium.launch({ executablePath, args: ["--disable-dev-shm-usage"] });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  origin = `http://localhost:${server.address().port}`;
+});
+
+after(async () => {
+  await browser?.close();
+  server.close();
+});
+
+test("search, filter, mobile navigation and direct desktop links in the export", async () => {
+  const phone = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  const errors = [];
+  phone.on("pageerror", error => errors.push(error));
+  try {
+    await phone.goto(origin);
+    assert.equal(await phone.getByRole("heading", { name: "Biblioteca" }).count(), 1);
+    await phone.getByRole("button", { name: "4/4 3" }).click();
+    await phone.getByRole("searchbox").fill("lectúra j");
+    await phone.getByText("1 resultado", { exact: true }).waitFor();
+    assert.equal(await phone.locator(".catalog li").count(), 1);
+    await phone.getByRole("searchbox").fill("sin coincidencias");
+    await phone.getByText("No se encontraron ejercicios.").waitFor();
+    await phone.getByRole("searchbox").fill("lectura f");
+    await phone.getByRole("link", { name: /Lectura I — F/ }).click();
+    await phone.waitForURL("**/practice/reading-f/");
+    await phone.locator(".vf-clef").waitFor({ state: "attached" });
+    assert.equal(await phone.locator(".vf-clef").count(), 1);
+    assert.equal(await phone.locator(".sheet-row").count(), 16);
+    assert.equal(await phone.locator("[data-measure]").count(), 16);
+    const first = await phone.locator("[data-measure='1']").boundingBox();
+    const second = await phone.locator("[data-measure='2']").boundingBox();
+    assert.equal(first.x, second.x);
+    assert.ok(first.y + first.height <= second.y);
+    assert.equal(await phone.getByRole("button", { name: "Editar" }).count(), 0);
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 390);
+    await phone.getByRole("link", { name: "Volver a la biblioteca" }).click();
+    await phone.getByRole("heading", { name: "Biblioteca" }).waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await phone.close();
+  }
+
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  try {
+    for (const letter of ["a", "f", "j"]) {
+      const response = await desktop.goto(`${origin}/practice/reading-${letter}/`);
+      assert.equal(response.status(), 200);
+      assert.equal(await desktop.locator("h1").textContent(), `Lectura I — ${letter.toUpperCase()}`);
+    }
+    await desktop.locator(".vf-clef").waitFor({ state: "attached" });
+    assert.equal(await desktop.locator(".vf-clef").count(), 1);
+    assert.equal(await desktop.locator(".sheet-row").count(), 6);
+    const firstStaff = desktop.locator(".sheet-row").first().locator("svg");
+    assert.equal(await firstStaff.count(), 1);
+    assert.equal(await firstStaff.locator(".vf-clef").count(), 1);
+    assert.equal(await firstStaff.locator(".vf-stavebarline rect").count(), 4);
+    const staveLines = await firstStaff.locator(".vf-stave").evaluateAll(staves =>
+      staves.map(stave => [...stave.querySelectorAll("path")].map(path => {
+        const start = path.getPointAtLength(0);
+        const end = path.getPointAtLength(path.getTotalLength());
+        return { left: start.x, right: end.x, y: start.y };
+      })));
+    assert.deepEqual(staveLines.map(lines => lines.length), [5, 5, 5]);
+    for (const [index, lines] of staveLines.slice(1).entries()) {
+      for (const [line, { left, y }] of lines.entries()) {
+        assert.ok(Math.abs(left - staveLines[index][line].right) < .01);
+        assert.equal(y, staveLines[index][line].y);
+      }
+    }
+    const bars = await Promise.all(["1", "2", "3"].map(number =>
+      desktop.locator(`[data-measure="${number}"]`).boundingBox()));
+    assert.ok(bars.every(bar => bar.y === bars[0].y));
+    assert.ok(bars[0].x < bars[1].x && bars[1].x < bars[2].x);
+    await desktop.setViewportSize({ width: 390, height: 820 });
+    await desktop.locator(".sheet-row").nth(15).waitFor();
+    assert.equal(await desktop.locator(".vf-clef").count(), 1);
+    assert.equal(await desktop.locator(".sheet-row").first().locator(".vf-stave").count(), 1);
+  } finally {
+    await desktop.close();
+  }
+});
+
+test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { timeout: 35000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  try {
+    await page.addInitScript(() => {
+      // Playback must also work in browsers without Web Serial.
+      Object.defineProperty(navigator, "serial", { value: undefined });
+      const { start, stop } = AudioBufferSourceNode.prototype;
+      window.sampleStarts = [];
+      window.sampleStops = [];
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer) window.sampleStarts.push(args[0]);
+        return start.apply(this, args);
+      };
+      AudioBufferSourceNode.prototype.stop = function (...args) {
+        window.sampleStops.push(performance.now());
+        return stop.apply(this, args);
+      };
+    });
+    await page.goto(`${origin}/practice/reading-a/`);
+    await page.getByRole("button", { name: "Pad", exact: true }).click();
+    await page.getByText("Web Serial no está disponible en este navegador.").waitFor();
+    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
+
+    const bpm = page.getByRole("spinbutton", { name: "BPM" });
+    assert.equal(await bpm.inputValue(), "80");
+    assert.equal(await page.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed"), "true");
+    await page.getByRole("button", { name: "Reproducir" }).click();
+    await page.waitForFunction(() => window.sampleStarts.length >= 2);
+    const progress = () => page.locator(".progress > div").evaluate(node =>
+      Number(node.style.getPropertyValue("--progress")));
+    await page.waitForFunction(() =>
+      Number(document.querySelector(".progress > div").style.getPropertyValue("--progress")) > .004);
+    await page.getByRole("button", { name: "Pausar" }).click();
+    const pausedAt = await progress();
+    const samplesAtPause = await page.evaluate(() => window.sampleStarts.length);
+    await new Promise(resolve => setTimeout(resolve, 480));
+    assert.equal(await progress(), pausedAt);
+    assert.equal(await page.evaluate(() => window.sampleStarts.length), samplesAtPause);
+    assert.ok(await page.evaluate(() => window.sampleStops.length > 0));
+
+    await page.getByRole("button", { name: "Reproducir" }).click();
+    const before = await progress();
+    await bpm.fill("240");
+    await bpm.press("Enter");
+    assert.equal(await bpm.inputValue(), "240");
+    const after = await progress();
+    assert.ok(after >= before && after - before < .05);
+    await page.waitForSelector("[data-measure='7'][data-active]");
+    for (const [width, rows] of [[1280, 6], [390, 16]]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForFunction(expected => {
+        const active = document.querySelector("[data-measure][data-active]")?.getBoundingClientRect();
+        const viewport = document.querySelector(".score-viewport").getBoundingClientRect();
+        return document.querySelectorAll(".sheet-row").length === expected &&
+          active && active.top >= viewport.top && active.bottom <= viewport.bottom;
+      }, rows);
+    }
+    await page.waitForSelector("[data-measure='16'][data-active]");
+    const finalBar = await page.locator("[data-measure='16']").boundingBox();
+    const viewport = await page.locator(".score-viewport").boundingBox();
+    assert.ok(finalBar.y >= viewport.y && finalBar.y + finalBar.height <= viewport.y + viewport.height);
+    await page.waitForSelector("[data-measure='1'][data-active]");
+    assert.ok((await progress()) < .07);
+    assert.ok(await page.evaluate(() => window.sampleStarts.length > 100));
+  } finally {
+    await page.close();
+  }
+});
+
+async function installSerialFixture(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "serial", { value: {
+      async requestPort() {
+        return {
+          readable: new ReadableStream({
+            start(controller) {
+              window.serialData = text => controller.enqueue(new TextEncoder().encode(text));
+              window.unplugPad = () => controller.error(new Error("unplugged"));
+            },
+          }),
+          async open() {},
+          async close() {},
+        };
+      },
+    } });
+  });
+}
+
+test("serial assignments and calibration settings persist across practice routes", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  try {
+    await installSerialFixture(page);
+    await page.goto(`${origin}/practice/reading-f/`);
+    await page.getByRole("button", { name: "Pad", exact: true }).click();
+    await page.getByRole("button", { name: "Conectar Arduino" }).click();
+    await page.getByText("Pad conectado").waitFor();
+    const instrument = page.getByRole("combobox", { name: "Instrumento para asignar" });
+    assert.equal(await instrument.inputValue(), "snare");
+    await page.getByRole("button", { name: "Asignar pad" }).click();
+    await page.evaluate(() => window.serialData("BATA,15,95\n7,700,1000\n"));
+    await page.locator(".assignments li").filter({ hasText: "Redoblante" }).waitFor();
+    await instrument.selectOption("kick");
+    await page.getByRole("button", { name: "Asignar pad" }).click();
+    await page.evaluate(() => window.serialData("7,900,1200\n"));
+    await page.locator(".assignments li").filter({ hasText: "Bombo" }).waitFor();
+    await page.getByRole("spinbutton", { name: /Corrección/ }).fill("24");
+    await page.evaluate(() => window.unplugPad());
+    await page.getByText("Se perdió la conexión con el pad.").waitFor();
+    await page.getByRole("button", { name: "Conectar Arduino" }).click();
+    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Desconectar" }).click();
+    await page.getByText("Sin conexión").waitFor();
+    await page.goto(`${origin}/practice/reading-j/`);
+    await page.getByRole("button", { name: "Pad", exact: true }).click();
+    assert.match(await page.locator(".assignments li").textContent(), /Pad 7.*Bombo/);
+    assert.equal(await page.getByRole("spinbutton", { name: /Corrección/ }).inputValue(), "24");
+  } finally {
+    await page.close();
+  }
+});
+
+test("Arduino hits color the live score and appear in the finished take", { timeout: 12000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  try {
+    await installSerialFixture(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("bata2.pad.assignments", JSON.stringify({
+        '["arduino","1"]': "kick", '["arduino","2"]': "snare",
+      }));
+      const { start } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function (time, ...args) {
+        window.firstSound ??= { time, context: this.context };
+        return start.call(this, time, ...args);
+      };
+    });
+    await page.goto(`${origin}/practice/reading-a/`);
+    await page.getByRole("button", { name: "Pad", exact: true }).click();
+    await page.getByRole("button", { name: "Conectar Arduino" }).click();
+    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
+    await page.getByRole("button", { name: "Reproducir" }).click();
+    await page.getByRole("button", { name: "Finalizar toma" }).waitFor();
+    await page.waitForFunction(() => window.firstSound?.context.getOutputTimestamp().performanceTime > 0);
+    await page.evaluate(() => {
+      const { context, time } = window.firstSound;
+      for (const [id, seconds] of [[2, .75], [1, 1.05], [1, 1.435], [2, 2.32]]) {
+        const stamp = context.getOutputTimestamp();
+        const expected = stamp.performanceTime + (time + seconds - stamp.contextTime) * 1000;
+        setTimeout(() => window.serialData(`${id},760,${Math.floor(performance.now() - 15)}\n`),
+          expected + 15 - performance.now());
+      }
+    });
+    for (const grade of ["missed", "onTime", "early", "late"]) {
+      await page.locator(`.vf-notehead[data-grade="${grade}"]`).waitFor({ state: "attached" });
+    }
+    await page.locator(".extra-mark[data-grade='extra']").waitFor();
+    assert.equal(await page.locator('.vf-notehead[data-grade="early"] text').first().evaluate(node =>
+      getComputedStyle(node).fill), "rgb(38, 86, 135)");
+
+    await page.getByRole("button", { name: "Finalizar toma" }).click();
+    await page.getByRole("heading", { name: "Resultados de la toma" }).waitFor();
+    const report = page.locator(".take-report");
+    for (const grade of ["onTime", "early", "late", "missed", "extra"]) {
+      assert.equal(await report.locator(`.totals > [data-grade="${grade}"] dd`).textContent(), "1");
+    }
+    assert.equal(await report.locator("tbody tr").count(), 5);
+    assert.match(await report.locator("tbody tr").filter({ hasText: "Temprano" }).textContent(), /-\d+ ms/);
+    assert.match(await report.locator("tbody tr").filter({ hasText: "Tarde" }).textContent(), /\+\d+ ms/);
+    await report.getByRole("button", { name: "Tu interpretación" }).click();
+    await report.locator('.vf-notehead[data-grade="extra"]').waitFor({ state: "attached" });
+    assert.equal(await report.locator('.vf-notehead[data-grade="missed"]').count(), 0);
+    await report.getByRole("combobox", { name: "Compás para revisar" }).selectOption("-1");
+    assert.equal(await report.locator("[data-measure]").count(), 1);
+    await page.getByRole("button", { name: "Volver a la práctica" }).click();
+    await page.getByRole("button", { name: "Ver resultados" }).click();
+    await page.getByRole("heading", { name: "Resultados de la toma" }).waitFor();
+  } finally {
+    await page.close();
+  }
+});

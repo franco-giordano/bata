@@ -1,0 +1,18 @@
+const paths = {
+  search: <><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 4.5 4.5" /></>,
+  arrow: <path d="m9 6 6 6-6 6" />,
+  back: <path d="m14 6-6 6 6 6" />,
+  play: <path d="m9 5 11 7-11 7z" fill="currentColor" strokeLinejoin="round" />,
+  pause: <path d="M9 5v14m6-14v14" strokeWidth="3" />,
+  loop: <path d="m16 3 4 4-4 4M20 7H7a3 3 0 0 0-3 3v1m4 10-4-4 4-4m-4 4h13a3 3 0 0 0 3-3v-1" />,
+  pad: <><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="12" cy="12" r="3" /></>,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  minus: <path d="M5 12h14" />,
+  plus: <path d="M5 12h14M12 5v14" />,
+  brand: <><path d="M4 7.5v9m4-12v15m4-9v3m4-7v11m4-10v9" strokeWidth="2.5" /></>,
+};
+
+export function Icon({ name, size = 22 }: { name: keyof typeof paths; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}

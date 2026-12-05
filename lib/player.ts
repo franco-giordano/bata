@@ -1,0 +1,272 @@
+import { calibrationBeatMs } from "./calibration";
+import { TransportClock } from "./clock";
+import { hitWindow, type SongPosition, type Target } from "./scoring";
+import { instruments, measureTicks, songTicks, type Instrument, type Song } from "./song";
+
+const lookahead = 0.4;
+const clockEpsilon = 0.0000001;
+const trackGain: Record<Instrument, number> = { hihat: .55, snare: .8, kick: .9 };
+
+interface ScheduledHit extends Target {
+  source: AudioBufferSourceNode;
+}
+
+export class Player {
+  readonly length: number;
+  readonly measureLength: number;
+  bpm: number;
+  loop = true;
+  running = false;
+  private context?: AudioContext;
+  private output?: DynamicsCompressorNode;
+  private samples?: Record<Instrument, AudioBuffer>;
+  private loading?: Promise<void>;
+  private timeline?: TransportClock;
+  private startTick = 0;
+  private startTime = 0;
+  private endTick = Infinity;
+  private finished?: { position: SongPosition; cutoff: number };
+  private pausedAt?: number;
+  private heldTick = 0;
+  private pass = 0;
+  private pointer = 0;
+  private timer?: ReturnType<typeof setInterval>;
+  private countIn?: () => void;
+  private scheduled: ScheduledHit[] = [];
+  private generation = 0;
+  onDiscard?: (predicate: (target: Target) => boolean) => void;
+
+  constructor(readonly song: Song) {
+    this.bpm = song.bpm;
+    this.length = songTicks(song);
+    this.measureLength = measureTicks(song.ppqn, song.timeSignature);
+  }
+
+  get targets(): readonly Target[] { return this.scheduled; }
+  get ended() { return !!this.finished; }
+  get scoringCutoff() { return this.finished?.cutoff ?? this.pausedAt; }
+
+  get position() {
+    const tick = this.currentTick();
+    const pass = Math.max(0, Math.floor(tick / this.length));
+    if (this.finished) return this.finished.position;
+    return { tick: tick % this.length, pass };
+  }
+
+  audioTime(performanceMs: number) {
+    const context = this.context;
+    if (!context) return -Infinity;
+    const stamp = context.getOutputTimestamp?.();
+    if (stamp?.performanceTime && stamp.contextTime !== undefined) {
+      return stamp.contextTime + (performanceMs - stamp.performanceTime) / 1000;
+    }
+    const time = context.currentTime - (context.baseLatency || 0) - (context.outputLatency || 0);
+    return time + (performanceMs - performance.now()) / 1000;
+  }
+
+  scoringPositionAt(time: number): SongPosition | undefined {
+    if (!(this.running || this.scoringCutoff !== undefined) || !this.timeline ||
+        time < this.startTime - hitWindow || time >= (this.scoringCutoff ?? this.timeline.timeAt(this.endTick))) return;
+    const tick = Math.max(this.startTick, this.timeline.tickAt(time));
+    return { pass: Math.floor(tick / this.length), tick: tick % this.length };
+  }
+
+  private currentTick() {
+    if (!this.running || !this.timeline) return this.heldTick;
+    return Math.min(this.endTick, this.timeline.tickAt(this.audioTime(performance.now())));
+  }
+
+  private async prepareContext() {
+    if (!this.context) {
+      this.context = new AudioContext({ latencyHint: "interactive" });
+      this.output = this.context.createDynamicsCompressor();
+      this.output.connect(this.context.destination);
+      this.context.onstatechange = () => {
+        if (this.context?.state !== "running" && this.running) this.pause();
+      };
+    }
+    await this.context.resume();
+    return this.context;
+  }
+
+  async play() {
+    if (this.running) return;
+    this.countIn?.();
+    const generation = ++this.generation;
+    const context = await this.prepareContext();
+    if (!this.samples) {
+      this.loading ??= Promise.all(instruments.map(async instrument => {
+        const response = await fetch(`/sounds/${instrument}.wav`);
+        if (!response.ok) throw new Error("No se pudieron cargar los sonidos.");
+        return [instrument, await context.decodeAudioData(await response.arrayBuffer())] as const;
+      })).then(samples => {
+        this.samples = Object.fromEntries(samples) as Record<Instrument, AudioBuffer>;
+      }).finally(() => { this.loading = undefined; });
+      await this.loading;
+    }
+    if (generation !== this.generation) return;
+    if (this.finished) this.heldTick = 0;
+    this.discard(() => true);
+    this.finished = undefined;
+    this.pausedAt = undefined;
+    this.startTick = this.heldTick;
+    this.startTime = context.currentTime + .055;
+    this.endTick = this.loop ? Infinity : (Math.floor(this.startTick / this.length) + 1) * this.length;
+    this.timeline = new TransportClock(this.song.ppqn, this.bpm, this.startTick, this.startTime);
+    this.resetCursor(this.startTick);
+    this.running = true;
+    this.timer = setInterval(() => this.schedule(), 25);
+    this.schedule();
+  }
+
+  pause() {
+    ++this.generation;
+    if (!this.running) return;
+    this.heldTick = this.currentTick();
+    this.pausedAt = this.audioTime(performance.now());
+    this.running = false;
+    clearInterval(this.timer);
+    this.stopScheduledAt(this.pausedAt);
+  }
+
+  finish() {
+    if (this.finished || !this.timeline) return;
+    const cutoff = this.pausedAt ?? this.audioTime(performance.now());
+    this.heldTick = this.currentTick();
+    this.running = false;
+    this.finished = { position: this.position, cutoff };
+    clearInterval(this.timer);
+    this.stopScheduledAt(cutoff);
+  }
+
+  private stopScheduledAt(cutoff: number) {
+    this.discard(target => target.time > cutoff);
+    for (const target of this.scheduled) target.source.stop();
+  }
+
+  setBpm(bpm: number) {
+    this.bpm = bpm;
+    if (!this.running || !this.timeline || !this.context) return;
+    const cutover = Math.max(this.startTime, this.context.currentTime);
+    const tick = this.timeline.changeTempo(bpm, cutover);
+    this.discard(target => target.time >= cutover);
+    this.resetCursor(tick);
+    this.schedule();
+  }
+
+  setLoop(loop: boolean) {
+    this.loop = loop;
+    if (!this.running) return;
+    this.endTick = loop ? Infinity : (Math.floor(this.currentTick() / this.length) + 1) * this.length;
+    this.discard(target => (target.pass + 1) * this.length > this.endTick);
+    if (!loop && this.pass * this.length >= this.endTick) {
+      this.pass = this.endTick / this.length;
+      this.pointer = 0;
+    }
+    this.schedule();
+  }
+
+  private resetCursor(tick: number) {
+    const { hits } = this.song;
+    this.pass = Math.floor(tick / this.length);
+    const phase = tick - this.pass * this.length;
+    const index = hits.findIndex(hit => hit.tick >= phase);
+    this.pointer = index < 0 ? 0 : index;
+    if (index < 0) this.pass++;
+  }
+
+  private discard(predicate: (target: Target) => boolean) {
+    this.scheduled = this.scheduled.filter(target => {
+      if (!predicate(target)) return true;
+      target.source.stop();
+      return false;
+    });
+    this.onDiscard?.(predicate);
+  }
+
+  private schedule() {
+    if (!this.running || !this.context || !this.timeline || !this.samples) return;
+    const now = this.context.currentTime;
+    const { hits } = this.song;
+    this.scheduled = this.scheduled.filter(target => target.time >= now - .8);
+    while (hits.length) {
+      const hit = hits[this.pointer];
+      const tick = this.pass * this.length + hit.tick;
+      const time = this.timeline.timeAt(tick);
+      if (tick >= this.endTick || time > now + lookahead) break;
+      if (time >= now - clockEpsilon) {
+        const source = this.context.createBufferSource();
+        const gain = this.context.createGain();
+        source.buffer = this.samples[hit.instrument];
+        gain.gain.value = hit.velocity / 127 * trackGain[hit.instrument];
+        source.connect(gain);
+        gain.connect(this.output!);
+        source.onended = () => { source.disconnect(); gain.disconnect(); };
+        source.start(time);
+        this.scheduled.push({
+          index: this.pointer, pass: this.pass, time, instrument: hit.instrument, source,
+        });
+      }
+      this.pointer++;
+      if (this.pointer === hits.length) {
+        this.pointer = 0;
+        this.pass++;
+      }
+    }
+    if (this.currentTick() >= this.endTick) {
+      this.heldTick = this.endTick;
+      this.running = false;
+      this.finished = {
+        position: { tick: this.length, pass: this.endTick / this.length - 1 },
+        cutoff: this.timeline.timeAt(this.endTick),
+      };
+      clearInterval(this.timer);
+    }
+  }
+
+  async startCalibration(onStart: (start: number) => void) {
+    this.pause();
+    this.countIn?.();
+    const generation = this.generation;
+    const context = await this.prepareContext();
+    if (generation !== this.generation) return;
+    const start = context.currentTime + .12;
+    const bus = context.createGain();
+    bus.connect(this.output!);
+    const interval = calibrationBeatMs / 1000;
+    let beat = 0;
+    const schedule = () => {
+      while (start + beat * interval <= context.currentTime + .12) {
+        const time = start + beat * interval;
+        if (time >= context.currentTime - .01) {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.frequency.value = beat % 4 === 0 ? 1400 : 950;
+          gain.gain.setValueAtTime(.3, time);
+          gain.gain.exponentialRampToValueAtTime(.001, time + .035);
+          oscillator.connect(gain);
+          gain.connect(bus);
+          oscillator.start(time);
+          oscillator.stop(time + .04);
+          oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+        }
+        beat++;
+      }
+    };
+    const timer = setInterval(schedule, 25);
+    this.countIn = () => { clearInterval(timer); bus.disconnect(); this.countIn = undefined; };
+    onStart(start);
+    schedule();
+  }
+
+  stopCalibration() {
+    ++this.generation;
+    this.countIn?.();
+  }
+
+  dispose() {
+    this.pause();
+    this.stopCalibration();
+    void this.context?.close();
+  }
+}

@@ -1,0 +1,156 @@
+import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import type { EngravedMeasure, MeasureLayout, Position } from "../lib/engraving";
+import { groupMeasures, instrumentNames, instruments, type Song } from "../lib/song";
+import { noteMarkKey, type ScoreMark } from "../lib/take";
+
+type EngraveRow = typeof import("../lib/engraving").engraveRow;
+
+interface MeasureView {
+  element: HTMLDivElement;
+  positions: readonly Position[];
+}
+
+export interface ScoreView {
+  showPosition(tick: number): MeasureView | undefined;
+}
+
+function xAtTick(positions: readonly Position[], tick: number) {
+  const next = positions.findIndex(position => position.tick > tick);
+  if (next < 0) return positions.at(-1)!.x;
+  if (next === 0) return positions[0].x;
+  const [left, right] = [positions[next - 1], positions[next]];
+  return left.x + (right.x - left.x) * (tick - left.tick) / (right.tick - left.tick);
+}
+
+const noMarks: readonly ScoreMark[] = [];
+
+export const Score = memo(function Score({ song, length, ref, marks = noMarks, barOffset = 0 }: {
+  song: Song; length: number; ref?: Ref<ScoreView>; marks?: readonly ScoreMark[]; barOffset?: number;
+}) {
+  const sheet = useRef<HTMLDivElement>(null);
+  const views = useRef<MeasureView[]>([]);
+  const current = useRef<MeasureView | undefined>(undefined);
+  const [width, setWidth] = useState(0);
+  const [engrave, setEngrave] = useState<EngraveRow>();
+  const [error, setError] = useState(false);
+  const bars = useMemo(() => groupMeasures(song), [song]);
+  const marksByBar = useMemo(() => {
+    const grouped = new Map<number, ScoreMark[]>();
+    for (const mark of marks) {
+      const bar = Math.floor(mark.tick / length);
+      const local = grouped.get(bar) ?? [];
+      local.push({ ...mark, tick: mark.tick - bar * length });
+      grouped.set(bar, local);
+    }
+    return grouped;
+  }, [length, marks]);
+  const rows = useMemo(() => {
+    if (!width) return [];
+    const perRow = Math.min(3, Math.max(1, Math.floor(width / 290)));
+    const rows: MeasureLayout[][] = [];
+    for (let first = 0; first < bars.length; first += perRow) {
+      const clefSpace = first === 0 && perRow > 1 ? 32 : 0;
+      const barWidth = (width - 2 - clefSpace) / perRow;
+      let x = 1;
+      rows.push(bars.slice(first, first + perRow).map((hits, index) => {
+        const width = barWidth + (index === 0 ? clefSpace : 0);
+        const measure = { bar: first + index, x, width, hits };
+        x += width;
+        return measure;
+      }));
+    }
+    return rows;
+  }, [bars, width]);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
+    if (sheet.current) observer.observe(sheet.current);
+    let live = true;
+    void import("../lib/engraving").then(async ({ engraveRow }) => {
+      await document.fonts.ready;
+      if (live) setEngrave(() => engraveRow);
+    }).catch(() => { if (live) setError(true); });
+    return () => { live = false; observer.disconnect(); };
+  }, []);
+
+  useImperativeHandle(ref, () => ({
+    showPosition(tick) {
+      const bar = Math.min(song.bars - 1, Math.floor(tick / length));
+      const view = views.current[bar];
+      if (view !== current.current) {
+        current.current?.element.removeAttribute("data-active");
+        view?.element.setAttribute("data-active", "true");
+        current.current = view;
+      }
+      if (view) view.element.style.setProperty("--playhead-x", `${xAtTick(view.positions, tick - bar * length)}px`);
+      return view;
+    },
+  }), [length, song.bars]);
+
+  return <div ref={sheet} className="sheet" role="group" aria-label="Partitura de batería">
+    {error && <p role="alert">No se pudo dibujar la partitura.</p>}
+    {!engrave && !error && <p role="status">Cargando partitura…</p>}
+    {engrave && rows.map(measures => <ScoreRow key={measures[0].bar} song={song} measures={measures}
+      engrave={engrave} length={length} width={width} views={views} onError={setError}
+      marks={marksByBar} barOffset={barOffset} />)}
+  </div>;
+});
+
+function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, barOffset }: {
+  measures: readonly MeasureLayout[];
+  engrave: EngraveRow;
+  song: Song;
+  length: number;
+  width: number;
+  views: { current: MeasureView[] };
+  onError: (failed: boolean) => void;
+  marks: ReadonlyMap<number, ScoreMark[]>;
+  barOffset: number;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const overlays = useRef<(HTMLDivElement | null)[]>([]);
+  const [engraved, setEngraved] = useState<EngravedMeasure[]>([]);
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    try {
+      const layout = engrave(element, measures, width, song, length);
+      setEngraved(layout);
+      for (const [index, { bar }] of measures.entries()) {
+        const overlay = overlays.current[index];
+        if (overlay) views.current[bar] = { element: overlay, positions: layout[index].positions };
+      }
+    } catch (error) {
+      console.error("Could not engrave drum score", error);
+      onError(true);
+    }
+    return () => {
+      element.replaceChildren();
+      for (const { bar } of measures) delete views.current[bar];
+    };
+  }, [engrave, length, measures, onError, song, views, width]);
+
+  useEffect(() => {
+    for (const [index, measure] of engraved.entries()) {
+      for (const head of measure.heads.values()) head.removeAttribute("data-grade");
+      for (const mark of marks.get(measures[index]?.bar) ?? noMarks) {
+        if (!mark.floating) measure.heads.get(noteMarkKey(mark.tick, mark.instrument))?.setAttribute("data-grade", mark.grade);
+      }
+    }
+  }, [engraved, marks, measures]);
+
+  return <div className="sheet-row">
+    <div className="engraved-staff" ref={host} />
+    {measures.map(({ bar, x, width, hits }, index) =>
+      <div className="measure" key={bar} data-measure={bar + barOffset + 1} style={{ left: x, width }}
+        ref={element => { overlays.current[index] = element; }}
+        role="img" aria-label={`Compás ${bar + barOffset + 1}. ${instruments.filter(voice => hits[voice].length)
+          .map(voice => `${instrumentNames[voice]}: ${hits[voice].length} golpes`).join(", ") || "Silencio"}`}>
+        <span className="measure-number mono" aria-hidden="true">{bar + barOffset + 1}</span>
+        <span className="playhead" aria-hidden="true" />
+        {engraved[index] && marks.get(bar)?.map((mark, indexInBar) => mark.floating &&
+          <span key={indexInBar} className="extra-mark" data-grade="extra" aria-hidden="true"
+            style={{ left: xAtTick(engraved[index].positions, mark.tick) }}>+</span>)}
+      </div>)}
+  </div>;
+}
