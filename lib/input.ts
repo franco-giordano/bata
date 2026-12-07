@@ -22,6 +22,10 @@ export interface PadInput {
   subscribe(listener: { hit(hit: InputHit): void; status(status: InputStatus): void }): () => void;
 }
 
+/** A MIDI channel is zero-based in a Note On status byte. */
+export const midiControl = (deviceId: string, channel: number, note: number): Control =>
+  ({ profile: "midi", id: JSON.stringify([deviceId, channel, note]) });
+
 export const controlKey = ({ profile, id }: Control) => JSON.stringify([profile, id]);
 
 // The scorer takes a time watermark after delivery and calibration allowances.

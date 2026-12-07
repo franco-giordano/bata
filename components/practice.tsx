@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Calibration } from "../lib/calibration";
-import { FreeTake } from "../lib/free-take";
+import { FreeTake, type EmptyBars } from "../lib/free-take";
 import { Player } from "../lib/player";
 import { controlFromKey, type InputStatus } from "../lib/input";
 import { PadPractice, assignmentStorageKey, correctionStorageKey, isCorrection, isInstrument,
@@ -13,6 +13,7 @@ import { browserInput } from "../lib/serial";
 import { instrumentNames, instruments, type Instrument, type Song } from "../lib/song";
 import { buildTake, liveMarks, type TakePass } from "../lib/take";
 import { GradeTotals, LatestFeedback } from "./feedback";
+import { FreeReview } from "./free-review";
 import { Icon } from "./icon";
 import { Score, type ScoreView } from "./score";
 import { TakeReport } from "./take-report";
@@ -39,7 +40,10 @@ type CalibrationRun = { model: Calibration; start: number; shownCount: number };
 export function Practice({ song, free = false }: { song: Song; free?: boolean }) {
   const [player] = useState(() => new Player(song, free));
   const [freeTake] = useState(() => free ? new FreeTake() : undefined);
-  const [freeMeasures, setFreeMeasures] = useState(() => freeTake?.measures());
+  const [emptyBars, setEmptyBars] = useState<EmptyBars>("repeat");
+  const [freeRevision, updateFreeScore] = useReducer(revision => revision + 1, 0);
+  const [editingBar, setEditingBar] = useState<number>();
+  const freeBarCount = useRef(1);
   const [, refresh] = useReducer(count => count + 1, 0);
   const [bpm, setBpm] = useState(song.bpm);
   const [loading, setLoading] = useState(false);
@@ -71,17 +75,10 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     pad.current = controller;
     player.onDiscard = predicate => controller.scorer.discard(predicate);
 
-    let freeBar = 0;
-    const updateFreeScore = (pass?: number) => {
-      if (!freeTake) return;
-      const measures = freeTake.measures(pass);
-      freeBar = measures.length - 1;
-      setFreeMeasures(measures);
-    };
-    if (freeTake) controller.onFreeHit = (position, instrument, velocity) => {
+    if (freeTake) controller.onFreeHit = (position, instrument, hit) => {
       if (taking.current) {
-        freeTake.strike(position, instrument, velocity);
-        updateFreeScore(player.running ? player.position.pass : undefined);
+        freeTake.strike(position, instrument, hit);
+        updateFreeScore();
       }
     };
 
@@ -93,8 +90,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     let previousMeasure: ReturnType<ScoreView["showPosition"]>;
     const draw = (now: number) => {
       const { tick, pass } = player.position;
-      if (freeTake && player.running && (previousPass !== pass || !previousRunning)) updateFreeScore(pass);
-      const bar = freeTake ? freeBar : Math.min(song.bars - 1, Math.floor(tick / player.measureLength));
+      const bar = freeTake ? freeBarCount.current - 1 : Math.min(song.bars - 1, Math.floor(tick / player.measureLength));
       const barChanged = bar !== active;
       const playhead = freeTake ? player.running ? bar * player.measureLength + tick : undefined : tick;
       const measure = scoreView.current?.showPosition(playhead);
@@ -116,6 +112,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         controller.learning = undefined;
         const events = controller.closeTake(!freeTake && tick === player.length);
         if (freeTake) {
+          freeTake.finish(pass);
           updateFreeScore();
         } else {
           setPanelOpen(false);
@@ -166,11 +163,22 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   const controller = pad.current;
   const status = controller?.status ?? "disconnected";
   const { tick, pass } = player.position;
+  const livePass = player.running || taking.current ? pass : undefined;
+  const freeMeasures = useMemo(() => freeTake?.measures(emptyBars, livePass), [emptyBars, freeRevision, freeTake, livePass]);
+  const freeBar = freeMeasures?.find(bar => bar.index === editingBar) ?? freeMeasures?.at(-1);
+  useEffect(() => { freeBarCount.current = freeMeasures?.length ?? 1; }, [freeMeasures]);
   const bar = freeMeasures?.length ?? Math.min(song.bars, Math.floor(tick / player.measureLength) + 1);
   const score = controller?.scorer.result(pass);
   const totals = score?.totals ?? emptyTotals;
   const marks = useMemo(() => liveMarks(song, controller?.scorer.feedback(pass) ?? []), [controller, pass, score, song]);
   const finishing = taking.current && player.ended;
+  const reviewingFree = !!freeBar && player.ended && !finishing && !loading;
+  const selectedMeasure = reviewingFree && freeMeasures && freeBar ? freeMeasures.indexOf(freeBar) + 1 : undefined;
+  useEffect(() => {
+    if (selectedMeasure === undefined) return;
+    scoreViewport.current?.querySelector(`[data-measure="${selectedMeasure}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selectedMeasure]);
   const canRecord = !!controller?.canScore;
   const playLabel = free ? player.running ? "Detener grabación" : "Grabar" : player.running ? "Pausar" : "Reproducir";
   const lastHit = controller?.lastHit;
@@ -200,7 +208,8 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         freeTake.clear();
         taking.current = true;
         if (controller) controller.learning = undefined;
-        setFreeMeasures(freeTake.measures(0));
+        setEditingBar(undefined);
+        updateFreeScore();
         setPanelOpen(false);
         if (scoreViewport.current) scoreViewport.current.scrollTop = 0;
       }
@@ -256,7 +265,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     panelButton.current?.focus();
   }
 
-  return <main className="practice">
+  return <main className={reviewingFree ? "practice reviewing-free" : "practice"}>
     <header className="practice-header">
       <div className="practice-width practice-title">
         <Link className="icon-button back" href="/" aria-label="Volver a la biblioteca"><Icon name="back" /></Link>
@@ -271,8 +280,23 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     <div className="score-viewport" ref={scoreViewport}>
       {reportOpen && report ? <TakeReport song={song} passes={report} /> :
         <Score ref={scoreView} song={song} length={player.measureLength} marks={marks}
-          recorded={freeMeasures} showFinal={!free || (player.ended && !finishing)} />}
+          transcription={freeMeasures} selectedMeasure={selectedMeasure}
+          showFinal={!free || (player.ended && !finishing)} />}
     </div>
+    {reviewingFree && freeTake && freeMeasures && freeBar && <FreeReview
+      bars={freeMeasures} bar={freeBar} canUndo={freeTake.canUndo} selectBar={setEditingBar}
+      reinterpret={reading => {
+        freeTake.reinterpret(freeBar.index, reading);
+        updateFreeScore();
+      }}
+      edit={(instrument, tick, action, to) => {
+        freeTake.edit(freeBar.index, instrument, tick, action, to);
+        updateFreeScore();
+      }}
+      undo={() => {
+        setEditingBar(freeTake.undo());
+        updateFreeScore();
+      }} />}
     <div className="practice-bottom">
       {error && <p role="alert" className="audio-error">{error}</p>}
       {reportOpen ? <footer className="transport" aria-label="Controles de revisión">
@@ -284,8 +308,14 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         <div className="practice-width feedback-strip-inner">
           <p className="feedback-status" role="status">
             {finishing ? "Finalizando…" : player.running ? canRecord ? "Grabando" : "Grabando · Pad desconectado" :
-              canRecord ? player.ended ? "Grabación detenida" : "Listo para grabar" : "Conectá el pad y asigná un instrumento."}
+              player.ended ? "Grabación detenida" : canRecord ? "Listo para grabar" : "Conectá el pad y asigná un instrumento."}
           </p>
+          <label className="empty-bars">Compases vacíos
+            <select value={emptyBars} onChange={event => setEmptyBars(event.target.value as EmptyBars)}>
+              <option value="repeat">Repetir</option>
+              <option value="keep">Conservar</option>
+            </select>
+          </label>
         </div>
       </div>}
       {!free && (taking.current || (report && !player.running)) && <div className="feedback-strip">
@@ -324,7 +354,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
               onChange={event => setSelected(event.target.value as Instrument)}>
               {instruments.map(instrument => <option key={instrument} value={instrument}>{instrumentNames[instrument]}</option>)}
             </select>
-            <button className="small-button" disabled={!controller || status !== "connected" || calibrating}
+            <button className="small-button" disabled={!controller || status !== "connected" || calibrating || (free && taking.current)}
               onClick={() => { if (controller) controller.learning = controller.learning ? undefined : selected; refresh(); }}>
               {controller?.learning ? "Cancelar asignación" : "Asignar pad"}
             </button>
@@ -339,7 +369,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
           <h3>Calibración</h3>
           <div className="panel-fields">
             <label className="correction">Corrección <input type="number" min={-maxCorrectionMs} max={maxCorrectionMs}
-              value={controller?.correction ?? 0} disabled={!controller || calibrating}
+              value={controller?.correction ?? 0} disabled={!controller || calibrating || (free && finishing)}
               onChange={event => setCorrection(Number(event.target.value))} /> ms</label>
             <button className="small-button" disabled={status !== "connected" || loading || (free && taking.current)}
               onClick={() => calibrating ? stopCalibration() : void startCalibration()}>

@@ -41,7 +41,7 @@ export class PadPractice {
   private eligibleSince = new Map<Instrument, number>();
   private unsubscribe: () => void;
   onCalibrationHit?: (hit: InputHit) => void;
-  onFreeHit?: (position: SongPosition, instrument: Instrument, velocity: number) => void;
+  onFreeHit?: (position: SongPosition, instrument: Instrument, hit: InputHit) => void;
 
   constructor(
     readonly input: PadInput,
@@ -132,11 +132,12 @@ export class PadPractice {
       this.save(this.assignments);
     } else if (!this.captureClosed) {
       const instrument = this.assignments[key];
-      const time = this.clock.audioTime(hit.onset - this.correction);
+      const onset = hit.onset - this.correction;
+      const time = this.clock.audioTime(onset);
       const position = this.clock.scoringPositionAt(time);
       if (instrument && position) {
         if (this.onFreeHit) {
-          this.onFreeHit(position, instrument, hit.velocity);
+          this.onFreeHit(position, instrument, { ...hit, onset });
         } else {
           this.syncTargets();
           this.scorer.strike(instrument, time, { ...position, velocity: hit.velocity });

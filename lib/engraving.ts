@@ -1,5 +1,7 @@
 import { Annotation, Barline, Beam, Formatter, Fraction, Renderer, Stave, StaveNote, Stem, Tuplet, Voice } from "vexflow/bravura";
-import { instruments, type Hit, type MeasureHits, type Song } from "./song";
+import type { TranscribedBar } from "./free-take";
+import { freeBarTicks, freePpqn, tickNumber, type RhythmGroup } from "./rhythm";
+import { instruments, type Hit, type Instrument, type MeasureHits, type Song } from "./song";
 import { noteMarkKey } from "./take";
 
 const staffHeight = 150;
@@ -14,6 +16,7 @@ export interface MeasureLayout {
   x: number;
   width: number;
   hits: MeasureHits;
+  transcription?: TranscribedBar;
   final: boolean;
 }
 
@@ -30,7 +33,7 @@ export interface EngravedMeasure {
 const keys = { hihat: "g/5/x2", snare: "c/5", kick: "f/4" };
 const repeatLabels = { hihat: "HH", snare: "R", kick: "B" };
 
-function writeNote(hits: readonly Hit[], duration: number, lower: boolean, wholeRest = false) {
+function writeNote(hits: readonly Hit[], duration: number, lower: boolean, wholeRest = false, restLine?: number) {
   const noteKeys = [...new Set(hits.map(hit => keys[hit.instrument]))];
   const note = new StaveNote({
     clef: "percussion",
@@ -38,7 +41,7 @@ function writeNote(hits: readonly Hit[], duration: number, lower: boolean, whole
     duration: hits.length ? String(duration) : `${duration}r`,
     stemDirection: lower ? Stem.DOWN : Stem.UP,
     alignCenter: wholeRest,
-    restLine: hits.length || wholeRest ? undefined : lower ? 0 : 3,
+    restLine: hits.length || wholeRest ? undefined : restLine ?? (lower ? 0 : 3),
   });
   if (hits.length > noteKeys.length) {
     const label = instruments.flatMap(instrument => {
@@ -48,7 +51,7 @@ function writeNote(hits: readonly Hit[], duration: number, lower: boolean, whole
     note.addModifier(new Annotation(label)
       .setFont("Reddit Mono Variable", 11)
       .setVerticalJustification(lower ? "bottom" : "top")
-      .setTextBaseline(lower ? 145 : 12));
+      .setTextBaseline(restLine === undefined ? lower ? 145 : 12 : undefined));
   }
   return note;
 }
@@ -118,14 +121,95 @@ function writeVoice(hits: readonly Hit[], song: Song, length: number, lower: boo
   return { voice, notes, beams, tuplets };
 }
 
+interface TranscribedPart {
+  instruments: Instrument[];
+  groups: readonly RhythmGroup[];
+  lower: boolean;
+  restLine: number;
+  bracketOffset: number;
+}
+
+function sameRhythm(first: readonly RhythmGroup[], second: readonly RhythmGroup[]) {
+  return first.length === second.length && first.every(({ span, ratio }, index) =>
+    span === second[index].span && ratio?.count === second[index].ratio?.count);
+}
+
+function writeTranscribedPart(part: TranscribedPart, bar: TranscribedBar, alone: boolean) {
+  const { instruments, groups, lower, restLine, bracketOffset } = part;
+  const notes: EngravedNote[] = [];
+  const tuplets: Tuplet[] = [];
+  const beams: Beam[] = [];
+  let straight: StaveNote[] = [];
+  const beam = (tickables: StaveNote[], span: number) => {
+    beams.push(...Beam.generateBeams(tickables, {
+      groups: [new Fraction(span, freeBarTicks).simplify()], maintainStemDirections: true,
+    }));
+  };
+  for (const [index, { start, span, value, ratio, slots }] of groups.entries()) {
+    const hits = slots.map((slot, step): Hit[] => instruments.flatMap(instrument =>
+      bar.voices[instrument][index].slots[step].strikes.map(({ velocity }) =>
+        ({ instrument, velocity, tick: tickNumber(slot.tick) }))));
+    if (start % freePpqn === 0 || ratio) {
+      beam(straight, freePpqn);
+      straight = [];
+    }
+    if (ratio && hits.some(slot => slot.length)) {
+      const members = slots.map(({ tick }, step) =>
+        ({ tick: tickNumber(tick), note: writeNote(hits[step], value, lower, false, restLine) }));
+      const tickables = members.map(({ note }) => note);
+      const tuplet = new Tuplet(tickables, {
+        numNotes: ratio.count, notesOccupied: ratio.occupied, ratioed: ratio.count !== 3,
+        location: lower ? Tuplet.LOCATION_BOTTOM : Tuplet.LOCATION_TOP, yOffset: bracketOffset,
+      });
+      beam(tickables, span);
+      tuplet.setBracketed(true);
+      tuplets.push(tuplet);
+      notes.push(...members);
+    } else {
+      const duration = value / (ratio?.occupied ?? 1);
+      const note = writeNote(hits[0], duration, lower, alone && span === freeBarTicks && !hits[0].length, restLine);
+      notes.push({ tick: start, note });
+      straight.push(note);
+    }
+  }
+  beam(straight, freePpqn);
+  const voice = new Voice({ numBeats: 4, beatValue: 4 }).addTickables(notes.map(({ note }) => note));
+  return { voice, notes, beams, tuplets };
+}
+
+function writeTranscription(bar: TranscribedBar) {
+  const { voices, hits } = bar;
+  const active = instruments.filter(instrument => hits[instrument].length);
+  if (!active.length) {
+    const note = writeNote([], 1, false, true);
+    const voice = new Voice({ numBeats: 4, beatValue: 4 }).addTickable(note);
+    return [{ voice, notes: [{ tick: 0, note }], beams: [], tuplets: [] }];
+  }
+
+  const parts: TranscribedPart[] = [];
+  for (const instrument of active) {
+    const matching = instrument === "snare" && parts.find(part => sameRhythm(part.groups, voices.snare));
+    if (matching) {
+      matching.instruments.push(instrument);
+    } else {
+      parts.push({
+        instruments: [instrument], groups: voices[instrument], lower: instrument === "kick",
+        restLine: instrument === "hihat" ? 4 : instrument === "snare" ? 2 : 0,
+        bracketOffset: instrument === "hihat" && hits.snare.length ? -18 : 0,
+      });
+    }
+  }
+  return parts.map(part => writeTranscribedPart(part, bar, parts.length === 1));
+}
+
 export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayout[], width: number, song: Song, length: number) {
-  const renderer = new Renderer(host, Renderer.Backends.SVG).resize(width, staffHeight);
+  const renderer = new Renderer(host, Renderer.Backends.SVG).resize(width, measures[0].transcription ? 188 : staffHeight);
   const context = renderer.getContext();
   context.setFillStyle("#1a1917").setStrokeStyle("#1a1917");
   host.querySelector("svg")?.setAttribute("aria-hidden", "true");
 
-  return measures.map(({ bar, x, width, hits, final }, index): EngravedMeasure => {
-    const stave = new Stave(x, 21, width, { clef: "percussion" }).setContext(context);
+  return measures.map(({ bar, x, width, hits, final, transcription }, index): EngravedMeasure => {
+    const stave = new Stave(x, transcription ? 42 : 21, width, { clef: "percussion" }).setContext(context);
     if (index > 0) stave.setBegBarType(Barline.type.NONE);
     if (bar === 0) {
       stave.addClef("percussion").addTimeSignature(song.timeSignature.join("/"));
@@ -135,8 +219,8 @@ export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayou
 
     const upper = [...hits.hihat, ...hits.snare];
     const empty = !upper.length && !hits.kick.length;
-    const parts = [writeVoice(upper, song, length, false, empty)];
-    if (!empty) parts.push(writeVoice(hits.kick, song, length, true, false));
+    const parts = transcription ? writeTranscription(transcription) : [writeVoice(upper, song, length, false, empty)];
+    if (!transcription && !empty) parts.push(writeVoice(hits.kick, song, length, true, false));
     const voices = parts.map(({ voice }) => voice);
     const formatter = new Formatter().joinVoices(voices);
     formatter.formatToStave(voices, stave);

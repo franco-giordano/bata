@@ -17,12 +17,13 @@ export class TransportClock {
     this.anchor = { tick, seconds, bpm };
   }
 
-  tickAt(seconds: number) {
+  tickAt(seconds: number, includeLeadIn = false) {
     let anchor = this.anchor;
     for (let index = this.previous.length - 1; seconds < anchor.seconds && index >= 0; index--) {
       anchor = this.previous[index];
     }
-    const ticks = Math.max(0, seconds - anchor.seconds) / ticksToSeconds(1, anchor.bpm, this.ppqn);
+    const elapsed = seconds - anchor.seconds;
+    const ticks = (includeLeadIn ? elapsed : Math.max(0, elapsed)) / ticksToSeconds(1, anchor.bpm, this.ppqn);
     return anchor.tick + ticks;
   }
 

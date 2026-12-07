@@ -1,5 +1,7 @@
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import type { EngravedMeasure, MeasureLayout, Position } from "../lib/engraving";
+import type { TranscribedBar } from "../lib/free-take";
+import { tickNumber } from "../lib/rhythm";
 import { groupMeasures, instrumentNames, instruments, type MeasureHits, type Song } from "../lib/song";
 import { noteMarkKey, type ScoreMark } from "../lib/take";
 
@@ -25,10 +27,10 @@ function xAtTick(positions: readonly Position[], tick: number) {
 const noMarks: readonly ScoreMark[] = [];
 
 export const Score = memo(function Score({
-  song, length, ref, marks = noMarks, barOffset = 0, recorded, showFinal = true,
+  song, length, ref, marks = noMarks, barOffset = 0, recorded, transcription, selectedMeasure, showFinal = true,
 }: {
   song: Song; length: number; ref?: Ref<ScoreView>; marks?: readonly ScoreMark[]; barOffset?: number;
-  recorded?: readonly MeasureHits[]; showFinal?: boolean;
+  recorded?: readonly MeasureHits[]; transcription?: readonly TranscribedBar[]; selectedMeasure?: number; showFinal?: boolean;
 }) {
   const sheet = useRef<HTMLDivElement>(null);
   const views = useRef<MeasureView[]>([]);
@@ -36,7 +38,7 @@ export const Score = memo(function Score({
   const [width, setWidth] = useState(0);
   const [engrave, setEngrave] = useState<EngraveRow>();
   const [error, setError] = useState(false);
-  const bars = useMemo(() => recorded ?? groupMeasures(song), [recorded, song]);
+  const bars = useMemo(() => transcription?.map(bar => bar.hits) ?? recorded ?? groupMeasures(song), [transcription, recorded, song]);
   const barCount = bars.length;
   const marksByBar = useMemo(() => {
     const grouped = new Map<number, ScoreMark[]>();
@@ -57,15 +59,19 @@ export const Score = memo(function Score({
       const barWidth = (width - 2 - clefSpace) / perRow;
       let x = 1;
       rows.push(bars.slice(first, first + perRow).map((hits, index) => {
-        const width = barWidth + (index === 0 ? clefSpace : 0);
         const bar = first + index;
-        const measure = { bar, x, width, hits, final: showFinal && bar === bars.length - 1 };
+        const written = transcription?.[bar];
+        const positions = written ? new Set(instruments.filter(instrument => hits[instrument].length).flatMap(instrument =>
+          written.voices[instrument].flatMap(group => group.slots.some(slot => slot.strikes.length)
+            ? group.slots.map(({ tick }) => tickNumber(tick)) : [group.start]))).size : 0;
+        const width = Math.max(barWidth + (index === 0 ? clefSpace : 0), positions * 19 + (bar === 0 ? 64 : 24));
+        const measure = { bar, x, width, hits, transcription: written, final: showFinal && bar === bars.length - 1 };
         x += width;
         return measure;
       }));
     }
     return rows;
-  }, [bars, showFinal, width]);
+  }, [bars, showFinal, transcription, width]);
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
@@ -92,16 +98,16 @@ export const Score = memo(function Score({
     },
   }), [length, barCount]);
 
-  return <div ref={sheet} className="sheet" role="group" aria-label="Partitura de batería">
+  return <div ref={sheet} className={transcription ? "sheet transcription" : "sheet"} role="group" aria-label="Partitura de batería">
     {error && <p role="alert">No se pudo dibujar la partitura.</p>}
     {!engrave && !error && <p role="status">Cargando partitura…</p>}
     {engrave && rows.map(measures => <ScoreRow key={measures[0].bar} song={song} measures={measures}
-      engrave={engrave} length={length} width={width} views={views} onError={setError}
-      marks={marksByBar} barOffset={barOffset} />)}
+      engrave={engrave} length={length} width={Math.max(width, measures.at(-1)!.x + measures.at(-1)!.width + 1)} views={views} onError={setError}
+      marks={marksByBar} barOffset={barOffset} selectedMeasure={selectedMeasure} />)}
   </div>;
 });
 
-const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, barOffset }: {
+const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, barOffset, selectedMeasure }: {
   measures: readonly MeasureLayout[];
   engrave: EngraveRow;
   song: Song;
@@ -111,6 +117,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   onError: (failed: boolean) => void;
   marks: ReadonlyMap<number, ScoreMark[]>;
   barOffset: number;
+  selectedMeasure?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const overlays = useRef<(HTMLDivElement | null)[]>([]);
@@ -149,6 +156,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
     {measures.map(({ bar, x, width, hits }, index) =>
       <div className="measure" key={bar} data-measure={bar + barOffset + 1} style={{ left: x, width }}
         ref={element => { overlays.current[index] = element; }}
+        data-selected={selectedMeasure === bar + barOffset + 1 || undefined}
         role="img" aria-label={`Compás ${bar + barOffset + 1}. ${instruments.filter(voice => hits[voice].length)
           .map(voice => `${instrumentNames[voice]}: ${hits[voice].length} golpes`).join(", ") || "Silencio"}`}>
         <span className="measure-number mono" aria-hidden="true">{bar + barOffset + 1}</span>
@@ -167,9 +175,10 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   previous.onError === next.onError &&
   previous.marks === next.marks &&
   previous.barOffset === next.barOffset &&
+  previous.selectedMeasure === next.selectedMeasure &&
   previous.measures.length === next.measures.length &&
-  previous.measures.every(({ bar, x, width, hits, final }, index) => {
+  previous.measures.every(({ bar, x, width, hits, final, transcription }, index) => {
     const measure = next.measures[index];
-    return bar === measure.bar && x === measure.x && width === measure.width && hits === measure.hits && final === measure.final;
+    return bar === measure.bar && x === measure.x && width === measure.width && hits === measure.hits && final === measure.final && transcription === measure.transcription;
   }),
 );

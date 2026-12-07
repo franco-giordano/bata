@@ -327,7 +327,7 @@ test("free recording writes assigned pads onto the score and retains the take on
     await page.waitForFunction(() => window.freeClicks[0]?.context.getOutputTimestamp().performanceTime > 0);
     await page.evaluate(() => {
       const { context, time } = window.freeClicks[0];
-      for (const [ids, seconds] of [[[1, 2], 1.27], [[1], 2.24], [[1], 2.27]]) {
+      for (const [ids, seconds] of [[[1, 2], 1.27], [[1, 1], 2.25]]) {
         const stamp = context.getOutputTimestamp();
         const expected = stamp.performanceTime + (time + seconds - stamp.contextTime) * 1000;
         setTimeout(() => {
@@ -353,6 +353,125 @@ test("free recording writes assigned pads onto the score and retains the take on
     await record.click();
     await page.getByRole("img", { name: "Compás 1. Silencio" }).waitFor();
     assert.equal(await page.locator("[data-measure]").count(), 1);
+  } finally {
+    await page.close();
+  }
+});
+
+test("free recording engraves mixed rhythms and supports touch editing and undo in the static export", { timeout: 15000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  page.setDefaultTimeout(4500);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error));
+  try {
+    await installSerialFixture(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("bata2.pad.assignments", JSON.stringify({
+        '["arduino","1"]': "kick", '["arduino","2"]': "snare", '["arduino","3"]': "hihat",
+      }));
+      const { start } = OscillatorNode.prototype;
+      OscillatorNode.prototype.start = function (time) {
+        window.freeStart ??= { time, context: this.context };
+        return start.call(this, time);
+      };
+    });
+    await page.goto(`${origin}/practice/free/`);
+    await page.getByRole("button", { name: "Pad", exact: true }).tap();
+    await page.getByRole("button", { name: "Conectar Arduino" }).tap();
+    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).tap();
+    const tempo = page.getByRole("spinbutton", { name: "BPM" });
+    await tempo.fill("240");
+    await tempo.press("Enter");
+
+    const emptyBars = page.getByRole("combobox", { name: "Compases vacíos" });
+    assert.equal(await emptyBars.inputValue(), "repeat");
+    assert.equal(await page.getByRole("heading", { name: "Editar compás" }).count(), 0);
+    await page.getByRole("button", { name: "Grabar", exact: true }).tap();
+    await emptyBars.selectOption("keep");
+    await page.waitForFunction(() => {
+      const { context, time } = window.freeStart ?? {};
+      return context?.getOutputTimestamp().contextTime > time + .2;
+    });
+    await page.evaluate(() => {
+      const { context, time } = window.freeStart;
+      const stamp = context.getOutputTimestamp();
+      const attacks = [
+        [1, [1, 2, 3]], [1.125, [2]], [1.25, [2]], [1 + 1 / 3, [1]], [1.5, [2]],
+        [1.5 + 1 / 12, [2]], [1 + 2 / 3, [1, 2]], [1.75, [3]],
+        [2, [1]], [2 + 1 / 6, [1]], [2 + 1 / 3, [1]],
+      ];
+      for (const [seconds, ids] of attacks) {
+        const onset = stamp.performanceTime + (time + seconds + .007 - stamp.contextTime) * 1000;
+        setTimeout(() => window.serialData(ids.map(id => `${id},800,${Math.floor(onset)}\n`).join("")),
+          onset + 15 - performance.now());
+      }
+      document.querySelector('[aria-label="Detener grabación"]').addEventListener("click", () => {
+        const onset = Math.floor(performance.now() - 20);
+        setTimeout(() => window.serialData(`2,900,${onset}\n`), 32);
+      }, { once: true, capture: true });
+    });
+
+    const sheet = page.getByRole("group", { name: "Partitura de batería" });
+    const mixed = sheet.getByRole("img", { name: /Compás 2.*Hi-hat: 2 golpes.*Redoblante: 6 golpes.*Bombo: 3 golpes/ });
+    await mixed.waitFor();
+    await sheet.locator(".sheet-row").nth(1).locator(".vf-tuplet").nth(1).waitFor({ state: "attached" });
+    const mixedBrackets = await sheet.locator(".sheet-row").nth(1).locator(".vf-tuplet").evaluateAll(tuplets =>
+      tuplets.map(tuplet => {
+        const lines = Array.from(tuplet.querySelectorAll("rect:not([opacity])"), line => line.getBBox());
+        return { width: tuplet.getBBox().width, visible: lines.length === 4 && lines.every(line => line.y >= 0 && line.y + line.height <= 188) };
+      }));
+    assert.equal(mixedBrackets.length, 2);
+    assert.ok(mixedBrackets.every(bracket => bracket.width > 20 && bracket.visible), JSON.stringify(mixedBrackets));
+    assert.ok(Math.max(...mixedBrackets.map(bracket => bracket.width)) > 2 * Math.min(...mixedBrackets.map(bracket => bracket.width)));
+    assert.equal(await page.getByRole("heading", { name: "Editar compás" }).count(), 0);
+
+    await sheet.getByRole("img", { name: /Compás 3.*Bombo: 3 golpes/ }).waitFor();
+    await page.getByRole("button", { name: "Detener grabación" }).tap();
+    await page.getByText("Grabación detenida").waitFor();
+    await sheet.getByRole("img", { name: /Compás 3.*Redoblante: 1 golpes.*Bombo: 3 golpes/ }).waitFor();
+    assert.equal(await sheet.locator(".sheet-row").nth(2).locator(".vf-tuplet").count(), 1);
+
+    await emptyBars.selectOption("repeat");
+    await sheet.getByRole("img", { name: /Compás 1.*Bombo: 3 golpes/ }).waitFor();
+    assert.equal(await sheet.locator("[data-measure]").count(), 2);
+    await emptyBars.selectOption("keep");
+    await sheet.getByRole("img", { name: "Compás 1. Silencio" }).waitFor();
+
+    const editor = page.getByRole("region", { name: "Editar compás" });
+    const bar = editor.getByRole("combobox", { name: "Compás para editar" });
+    await bar.selectOption({ label: "Compás 2" });
+    await editor.getByRole("combobox", { name: "Instrumento" }).selectOption("kick");
+    const beatOne = editor.getByRole("button", { name: "Tiempo 1, 1 golpe", exact: true });
+    await beatOne.tap();
+    await editor.getByRole("button", { name: "Quitar" }).tap();
+    await sheet.getByRole("img", { name: /Compás 2.*Bombo: 2 golpes/ }).waitFor();
+    const beatOneEmpty = editor.getByRole("button", { name: "Tiempo 1, 0 golpes", exact: true });
+    await beatOneEmpty.tap();
+    await editor.getByRole("button", { name: "Agregar" }).tap();
+    await mixed.waitFor();
+    await beatOne.tap();
+    await editor.getByRole("button", { name: "Mover" }).tap();
+    await editor.getByRole("button", { name: "Tiempo 2+1/3, 1 golpe", exact: true }).tap();
+    await editor.getByRole("button", { name: "Tiempo 2+1/3, 2 golpes", exact: true }).waitFor();
+
+    const reading = editor.getByRole("combobox", { name: "Lectura" });
+    assert.equal(await reading.locator('option[value="4"], option[value="8"]').count(), 0);
+    await reading.selectOption("11");
+    await editor.getByRole("combobox", { name: "Valor escrito" }).selectOption("8");
+    await editor.getByRole("button", { name: "Reinterpretar" }).tap();
+    await mixed.waitFor();
+    await sheet.locator(".sheet-row").nth(1).locator(".vf-tuplet text").filter({ hasText: "\uE881\uE881" }).first()
+      .waitFor({ state: "attached" });
+    await editor.getByRole("button", { name: "Deshacer" }).tap();
+    assert.equal(await reading.inputValue(), "auto");
+    await editor.getByRole("combobox", { name: "Instrumento" }).selectOption("kick");
+    await editor.getByRole("button", { name: "Tiempo 2+1/3, 2 golpes", exact: true }).waitFor();
+    await editor.getByRole("button", { name: "Reinterpretar" }).tap();
+    await beatOne.waitFor();
+    assert.equal(await sheet.getByRole("alert").count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    assert.deepEqual(errors, []);
   } finally {
     await page.close();
   }

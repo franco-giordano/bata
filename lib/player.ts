@@ -76,8 +76,9 @@ export class Player {
   scoringPositionAt(time: number): SongPosition | undefined {
     if (!(this.running || this.scoringCutoff !== undefined) || !this.timeline ||
         time < this.startTime - hitWindow || time >= (this.scoringCutoff ?? this.timeline.timeAt(this.endTick))) return;
-    const tick = Math.max(this.startTick, this.timeline.tickAt(time));
-    return { pass: Math.floor(tick / this.length), tick: tick % this.length };
+    const tick = this.timeline.tickAt(time, this.metronomeOnly);
+    const pass = Math.max(0, Math.floor(tick / this.length));
+    return { pass, tick: tick - pass * this.length };
   }
 
   private currentTick() {
@@ -147,7 +148,7 @@ export class Player {
   finish() {
     if (this.finished || !this.timeline) return;
     const cutoff = this.pausedAt ?? this.audioTime(performance.now());
-    this.heldTick = this.currentTick();
+    if (this.running) this.heldTick = Math.min(this.endTick, this.timeline.tickAt(cutoff));
     this.running = false;
     this.finished = { position: this.position, cutoff };
     clearInterval(this.timer);
