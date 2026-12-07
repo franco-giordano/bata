@@ -14,7 +14,7 @@ export function Library({ songs }: { songs: readonly Song[] }) {
   const meters = [...new Set(songs.map(meterOf))];
   const terms = normalize(query.trim()).split(/\s+/);
   const found = songs.filter(song => {
-    const searchable = normalize(`${song.title} ${meterOf(song)} ${song.bars} compases ${song.bpm} bpm`);
+    const searchable = normalize(`${song.title} ${song.artist ?? ""} ${meterOf(song)} ${song.bars} compases ${song.bpm} bpm`);
     return terms.every(term => searchable.includes(term));
   });
   const visible = found.filter(song => !meter || meterOf(song) === meter);
@@ -53,7 +53,7 @@ export function Library({ songs }: { songs: readonly Song[] }) {
             <div className="meter" aria-label={`Compás ${meterOf(song)}`}>{song.timeSignature.map((number, index) => <span key={index} aria-hidden="true">{number}</span>)}</div>
             <div className="song-info">
               <h3>{song.title}</h3>
-              <span>{song.bars} compases</span>
+              <span>{song.artist && `${song.artist} · `}{song.bars} compases</span>
             </div>
             <span className="song-tempo mono">{song.bpm} <small>BPM</small></span>
             <Icon name="arrow" size={17} />

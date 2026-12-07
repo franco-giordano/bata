@@ -15,14 +15,21 @@ export interface Hit {
 
 export type MeasureHits = Record<Instrument, Hit[]>;
 
+export interface MeasureCue {
+  readonly section?: { readonly name: string; readonly bars: number };
+  readonly fill?: string;
+}
+
 export interface Song {
   readonly id: string;
   readonly title: string;
+  readonly artist?: string;
   readonly timeSignature: readonly [numerator: number, denominator: number];
   readonly bpm: number;
   readonly bars: number;
   readonly ppqn: number;
   readonly hits: readonly Hit[];
+  readonly cues?: Readonly<Partial<Record<number, MeasureCue>>>;
 }
 
 export function measureTicks(ppqn: number, [numerator, denominator]: Song["timeSignature"]) {

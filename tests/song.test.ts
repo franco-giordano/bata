@@ -10,7 +10,7 @@ test("each of the 16 bars matches the source Lectura I tracks", () => {
     ["1010101010101010", "0000100000001000", "1000000010100000"],
     ["1010101010101010", "0000100000001000", "1000000000100010"],
   ];
-  for (const [index, song] of catalog.entries()) {
+  for (const [index, song] of catalog.filter(song => song.id.startsWith("reading-")).entries()) {
     assert.deepEqual([song.bars, song.bpm, song.timeSignature, song.ppqn], [16, 80, [4, 4], 1680]);
     for (const bar of groupMeasures(song)) {
       for (const [voice, track] of instruments.entries()) {
@@ -20,6 +20,46 @@ test("each of the 16 bars matches the source Lectura I tracks", () => {
       }
     }
   }
+});
+
+test("Always on the Run fits every single cell and ordered pair into the final beats", () => {
+  const lesson = catalog.find(song => song.id === "always-on-the-run")!;
+  const readingF = catalog.find(song => song.id === "reading-f")!;
+  const [groove] = groupMeasures(readingF);
+  const bars = groupMeasures(lesson);
+  assert.equal(lesson.bars, 83);
+  assert.equal(lesson.bpm, 72);
+  assert.deepEqual(lesson.timeSignature, [4, 4]);
+  assert.deepEqual(Object.entries(lesson.cues ?? {}).flatMap(([bar, cue]) =>
+    cue?.section ? [[Number(bar) + 1, cue.section.bars]] : []),
+  [[1, 4], [5, 4], [9, 12], [21, 4], [25, 3], [28, 8], [36, 4], [40, 3], [43, 10], [53, 8], [61, 7], [68, 16]]);
+
+  const source = new Map([
+    ["A", "1111"], ["B", "1011"], ["C", "1110"], ["D", "1101"],
+  ]);
+  const played = new Set<string>();
+  const barLength = measureTicks(lesson.ppqn, lesson.timeSignature);
+  for (const [index, bar] of bars.entries()) {
+    const fill = lesson.cues?.[index]?.fill;
+    if (!fill) {
+      assert.deepEqual(bar, groove);
+      continue;
+    }
+    played.add(fill);
+    const rhythms = fill.split(" + ");
+    assert.ok(rhythms.length === 1 || rhythms.length === 2);
+    const cutoff = barLength - rhythms.length * lesson.ppqn;
+    const snareTicks = rhythms.flatMap((cell, beat) =>
+      [...source.get(cell)!].flatMap((hit, step) =>
+        hit === "1" ? [cutoff + (beat + step / 4) * lesson.ppqn] : []));
+    for (const instrument of instruments) {
+      assert.deepEqual(bar[instrument].filter(hit => hit.tick < cutoff), groove[instrument].filter(hit => hit.tick < cutoff));
+    }
+    assert.deepEqual(bar.snare.filter(hit => hit.tick >= cutoff).map(hit => hit.tick), snareTicks);
+    assert.ok([...bar.hihat, ...bar.kick].every(hit => hit.tick < cutoff));
+  }
+  const cells = [...source.keys()];
+  assert.deepEqual(played, new Set([...cells, ...cells.flatMap(first => cells.map(second => `${first} + ${second}`))]));
 });
 
 const song: Song = {

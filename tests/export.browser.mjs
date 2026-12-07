@@ -47,7 +47,7 @@ test("search, filter, mobile navigation and direct desktop links in the export",
   try {
     await phone.goto(origin);
     assert.equal(await phone.getByRole("heading", { name: "Biblioteca" }).count(), 1);
-    await phone.getByRole("button", { name: "4/4 3" }).click();
+    await phone.getByRole("button", { name: "4/4 4" }).click();
     await phone.getByRole("searchbox").fill("lectúra j");
     await phone.getByText("1 resultado", { exact: true }).waitFor();
     assert.equal(await phone.locator(".catalog li").count(), 1);
@@ -110,6 +110,30 @@ test("search, filter, mobile navigation and direct desktop links in the export",
     assert.equal(await desktop.locator(".sheet-row").first().locator(".vf-stave").count(), 1);
   } finally {
     await desktop.close();
+  }
+});
+
+test("the fill lesson is searchable and engraves the full arrangement on mobile", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(origin);
+    await page.getByRole("searchbox").fill("kravitz");
+    await page.getByRole("link", { name: /Always on the Run.*Lenny Kravitz.*83 compases/ }).tap();
+    await page.waitForURL("**/practice/always-on-the-run/");
+    const score = page.getByRole("group", { name: "Partitura de batería" });
+    await score.getByRole("img", { name: /Compás 1\. Intro · guitarra · 4 compases/ }).waitFor();
+    assert.equal(await score.locator("[data-measure]").count(), 83);
+    assert.equal(await page.getByRole("spinbutton", { name: "BPM" }).inputValue(), "72");
+    await score.getByRole("img", { name: /Compás 4\. Fill C\. Hi-hat: 6 golpes, Redoblante: 4 golpes, Bombo: 3 golpes/ }).waitFor();
+    await score.getByRole("img", { name: /Compás 20\. Fill C \+ B\. Hi-hat: 4 golpes, Redoblante: 7 golpes, Bombo: 1 golpes/ }).waitFor();
+    await score.getByRole("img", { name: /Compás 68\. Outro · 16 compases/ }).waitFor();
+    const fillStaff = score.locator(".sheet-row").nth(19);
+    await fillStaff.locator(".vf-notehead").first().waitFor({ state: "attached" });
+    assert.equal(await fillStaff.locator(".vf-tuplet").count(), 0);
+    assert.equal(await score.getByRole("alert").count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  } finally {
+    await page.close();
   }
 });
 

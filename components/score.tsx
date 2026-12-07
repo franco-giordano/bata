@@ -153,18 +153,29 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
 
   return <div className="sheet-row">
     <div className="engraved-staff" ref={host} />
-    {measures.map(({ bar, x, width, hits }, index) =>
-      <div className="measure" key={bar} data-measure={bar + barOffset + 1} style={{ left: x, width }}
+    {measures.map(({ bar, x, width, hits }, index) => {
+      const absoluteBar = bar + barOffset;
+      const cue = song.cues?.[absoluteBar];
+      const section = cue?.section && `${cue.section.name} · ${cue.section.bars} compases`;
+      const fill = cue?.fill && `Fill ${cue.fill}`;
+      const notes = instruments.filter(voice => hits[voice].length)
+        .map(voice => `${instrumentNames[voice]}: ${hits[voice].length} golpes`).join(", ");
+      const label = [`Compás ${absoluteBar + 1}`, section, fill, notes || "Silencio"].filter(Boolean).join(". ");
+      return <div className="measure" key={bar} data-measure={absoluteBar + 1} style={{ left: x, width }}
         ref={element => { overlays.current[index] = element; }}
-        data-selected={selectedMeasure === bar + barOffset + 1 || undefined}
-        role="img" aria-label={`Compás ${bar + barOffset + 1}. ${instruments.filter(voice => hits[voice].length)
-          .map(voice => `${instrumentNames[voice]}: ${hits[voice].length} golpes`).join(", ") || "Silencio"}`}>
-        <span className="measure-number mono" aria-hidden="true">{bar + barOffset + 1}</span>
+        data-selected={selectedMeasure === absoluteBar + 1 || undefined}
+        role="img" aria-label={label}>
+        <div className="measure-caption" aria-hidden="true">
+          <span className="measure-number mono">{absoluteBar + 1}</span>
+          {section && <span className="measure-section">{section}</span>}
+          {fill && <span className="measure-fill mono">{fill}</span>}
+        </div>
         <span className="playhead" aria-hidden="true" />
         {engraved[index] && marks.get(bar)?.map((mark, indexInBar) => mark.floating &&
           <span key={indexInBar} className="extra-mark" data-grade="extra" aria-hidden="true"
             style={{ left: xAtTick(engraved[index].positions, mark.tick) }}>+</span>)}
-      </div>)}
+      </div>;
+    })}
   </div>;
 }, (previous, next) =>
   previous.engrave === next.engrave &&

@@ -1,3 +1,4 @@
+import { alwaysOnTheRun } from "./always-on-the-run";
 import { instruments, measureTicks, validateSong, type Song } from "./song";
 
 // Step positions are transcribed from ../bata/src/model.ts, Lectura I.
@@ -7,7 +8,7 @@ const readingI = [
   { letter: "J", hihat: [0, 2, 4, 6, 8, 10, 12, 14], kick: [0, 10, 14] },
 ];
 
-export const catalog = readingI.map(({ letter, hihat, kick }): Song => {
+const [readingA, readingF, readingJ] = readingI.map(({ letter, hihat, kick }): Song => {
   const ppqn = 1680;
   const timeSignature = [4, 4] as const;
   const bars = 16;
@@ -31,3 +32,5 @@ export const catalog = readingI.map(({ letter, hihat, kick }): Song => {
     hits,
   });
 });
+
+export const catalog = [readingA, readingF, readingJ, alwaysOnTheRun(readingF)];
