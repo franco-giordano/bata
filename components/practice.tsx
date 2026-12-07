@@ -62,6 +62,8 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   const scoreView = useRef<ScoreView>(null);
   const progress = useRef<HTMLDivElement>(null);
   const panelButton = useRef<HTMLButtonElement>(null);
+  const playButton = useRef<HTMLButtonElement>(null);
+  const restorePlayFocus = useRef(false);
 
   useEffect(() => {
     let disposed = false;
@@ -86,10 +88,12 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     let active = -1;
     let previousPass = -1;
     let previousRunning = false;
+    let previousCountInBeat: number | undefined;
     let previousResult: ReturnType<typeof controller.scorer.result>;
     let previousMeasure: ReturnType<ScoreView["showPosition"]>;
     const draw = (now: number) => {
       const { tick, pass } = player.position;
+      const countInBeat = player.countInBeat;
       const bar = freeTake ? freeBarCount.current - 1 : Math.min(song.bars - 1, Math.floor(tick / player.measureLength));
       const barChanged = bar !== active;
       const playhead = freeTake ? player.running ? bar * player.measureLength + tick : undefined : tick;
@@ -104,7 +108,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
       previousMeasure = measure;
       progress.current?.style.setProperty("--progress", String(freeTake && !player.running ? 0 : tick / player.length));
       controller.advance(now);
-      const takeStarted = !freeTake && player.running && controller.canScore && !taking.current;
+      const takeStarted = !freeTake && player.running && countInBeat === undefined && controller.canScore && !taking.current;
       if (takeStarted) taking.current = true;
       if (freeTake && taking.current && !player.running && !player.ended) player.finish();
       if (taking.current && player.ended && controller.readyToReview(now)) {
@@ -121,10 +125,12 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         }
       }
       const result = controller.scorer.result(pass);
-      if (takeStarted || barChanged || previousPass !== pass || previousRunning !== player.running || previousResult !== result) {
+      if (takeStarted || barChanged || previousPass !== pass || previousRunning !== player.running ||
+          previousCountInBeat !== countInBeat || previousResult !== result) {
         active = bar;
         previousPass = pass;
         previousRunning = player.running;
+        previousCountInBeat = countInBeat;
         previousResult = result;
         refresh();
       }
@@ -160,6 +166,13 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     if (reportOpen && scoreViewport.current) scoreViewport.current.scrollTop = 0;
   }, [reportOpen]);
 
+  useEffect(() => {
+    if (!loading && restorePlayFocus.current) {
+      restorePlayFocus.current = false;
+      playButton.current?.focus();
+    }
+  }, [loading]);
+
   const controller = pad.current;
   const status = controller?.status ?? "disconnected";
   const { tick, pass } = player.position;
@@ -180,6 +193,8 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selectedMeasure]);
   const canRecord = !!controller?.canScore;
+  const canRestart = !free && player.paused;
+  const countInBeat = player.countInBeat;
   const playLabel = free ? player.running ? "Detener grabación" : "Grabar" : player.running ? "Pausar" : "Reproducir";
   const lastHit = controller?.lastHit;
   const assignments = Object.entries(controller?.assignments ?? {}).flatMap(([key, instrument]) => {
@@ -187,7 +202,8 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     return control && control.profile === controller?.input.profile ? [{ key, control, instrument }] : [];
   });
 
-  async function togglePlay() {
+  async function togglePlay(fromStart = false) {
+    if (fromStart && (free || !player.paused)) return;
     if (player.running) {
       if (free) {
         player.finish();
@@ -203,8 +219,15 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     setLoading(true);
     setError("");
     try {
-      await player.play();
-      if (freeTake && player.running) {
+      await player.play({ fromStart });
+      if (!player.running) return;
+      if (fromStart) {
+        controller?.reset();
+        taking.current = false;
+        restorePlayFocus.current = true;
+        if (scoreViewport.current) scoreViewport.current.scrollTop = 0;
+      }
+      if (freeTake) {
         freeTake.clear();
         taking.current = true;
         if (controller) controller.learning = undefined;
@@ -271,7 +294,8 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         <Link className="icon-button back" href="/" aria-label="Volver a la biblioteca"><Icon name="back" /></Link>
         <div><h1>{song.title}</h1>
           <p className="mono">{reportOpen ? "Revisión de práctica" :
-            <>Compás <strong>{bar}</strong>{!free && ` de ${song.bars}`}</>}</p>
+            <>Compás <strong>{bar}</strong>{!free && ` de ${song.bars}`}
+              {countInBeat !== undefined && <span> · Cuenta previa {countInBeat}/{song.timeSignature[0]}</span>}</>}</p>
         </div>
         <span className="signature mono">{song.timeSignature.join("/")}</span>
       </div>
@@ -394,11 +418,16 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
       </section>}
       <footer className="transport" aria-label="Controles de reproducción">
         <div className="practice-width transport-inner">
-          <button className={free ? "play-button record-button" : "play-button"} aria-label={playLabel} onClick={togglePlay}
+          <button ref={playButton} className={free ? "play-button record-button" : "play-button"}
+            aria-label={playLabel} onClick={() => void togglePlay()}
             disabled={loading || calibrating || finishing || (free && !player.running && !canRecord)}>
             <Icon name={free ? player.running ? "stop" : "record" : player.running ? "pause" : "play"} size={22} />
             {free && <span>{player.running ? "Detener" : "Grabar"}</span>}
           </button>
+          {canRestart && <button className="transport-toggle restart-button" onClick={() => void togglePlay(true)}
+            disabled={loading || calibrating || finishing}>
+            <Icon name="restart" size={19} /><span>Reiniciar</span>
+          </button>}
           <div className="tempo-control" role="group" aria-label="Tempo">
             <button className="icon-button" onClick={() => changeBpm(bpm - 1)} disabled={bpm <= 30} aria-label="Bajar BPM"><Icon name="minus" size={16} /></button>
             <div className="tempo-display">

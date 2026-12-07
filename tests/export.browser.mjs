@@ -118,16 +118,16 @@ test("the fill lesson is searchable and engraves the full arrangement on mobile"
   try {
     await page.goto(origin);
     await page.getByRole("searchbox").fill("kravitz");
-    await page.getByRole("link", { name: /Always on the Run.*Lenny Kravitz.*83 compases/ }).tap();
+    await page.getByRole("link", { name: /Always on the Run.*Lenny Kravitz.*42 compases/ }).tap();
     await page.waitForURL("**/practice/always-on-the-run/");
     const score = page.getByRole("group", { name: "Partitura de batería" });
-    await score.getByRole("img", { name: /Compás 1\. Intro · guitarra · 4 compases/ }).waitFor();
-    assert.equal(await score.locator("[data-measure]").count(), 83);
-    assert.equal(await page.getByRole("spinbutton", { name: "BPM" }).inputValue(), "72");
-    await score.getByRole("img", { name: /Compás 4\. Fill C\. Hi-hat: 6 golpes, Redoblante: 4 golpes, Bombo: 3 golpes/ }).waitFor();
-    await score.getByRole("img", { name: /Compás 20\. Fill C \+ B\. Hi-hat: 4 golpes, Redoblante: 7 golpes, Bombo: 1 golpes/ }).waitFor();
-    await score.getByRole("img", { name: /Compás 68\. Outro · 16 compases/ }).waitFor();
-    const fillStaff = score.locator(".sheet-row").nth(19);
+    await score.getByRole("img", { name: /Compás 1\. Intro · guitarra · 2 compases/ }).waitFor();
+    assert.equal(await score.locator("[data-measure]").count(), 42);
+    assert.equal(await page.getByRole("spinbutton", { name: "BPM" }).inputValue(), "85");
+    await score.getByRole("img", { name: /Compás 2\. Fill C\. Hi-hat: 6 golpes, Redoblante: 4 golpes, Bombo: 3 golpes/ }).waitFor();
+    await score.getByRole("img", { name: /Compás 10\. Fill C \+ B\. Hi-hat: 4 golpes, Redoblante: 7 golpes, Bombo: 1 golpes/ }).waitFor();
+    await score.getByRole("img", { name: /Compás 35\. Outro · 8 compases/ }).waitFor();
+    const fillStaff = score.locator(".sheet-row").nth(9);
     await fillStaff.locator(".vf-notehead").first().waitFor({ state: "attached" });
     assert.equal(await fillStaff.locator(".vf-tuplet").count(), 0);
     assert.equal(await score.getByRole("alert").count(), 0);
@@ -170,6 +170,7 @@ test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { 
     await page.waitForFunction(() =>
       Number(document.querySelector(".progress > div").style.getPropertyValue("--progress")) > .004);
     await page.getByRole("button", { name: "Pausar" }).click();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const pausedAt = await progress();
     const samplesAtPause = await page.evaluate(() => window.sampleStarts.length);
     await new Promise(resolve => setTimeout(resolve, 480));
@@ -224,6 +225,80 @@ async function installSerialFixture(page) {
     } });
   });
 }
+
+test("guided practice counts in, keeps clicking, and can restart from the top after a pause", { timeout: 12000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true });
+  try {
+    await installSerialFixture(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("bata2.pad.assignments", JSON.stringify({ '["arduino","1"]': "kick" }));
+      window.clicks = [];
+      window.drums = [];
+      const oscillatorStart = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (time) {
+        window.clicks.push({ time, pitch: this.frequency.value });
+        return oscillatorStart.call(this, time);
+      };
+      const sampleStart = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (time) {
+        if (this.buffer) window.drums.push(time);
+        return sampleStart.call(this, time);
+      };
+    });
+    await page.goto(`${origin}/practice/always-on-the-run/`);
+    await page.getByRole("button", { name: "Pad", exact: true }).tap();
+    await page.getByRole("button", { name: "Conectar Arduino" }).tap();
+    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).tap();
+    const play = page.getByRole("button", { name: "Reproducir", exact: true });
+    const pause = page.getByRole("button", { name: "Pausar", exact: true });
+    const restart = page.getByRole("button", { name: "Reiniciar", exact: true });
+    const countIn = page.getByText(/Cuenta previa/);
+    const loop = page.getByRole("button", { name: "Loop" });
+    const active = bar => page.locator(`[data-measure="${bar}"][data-active]`);
+    assert.equal(await restart.count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Metrónomo" }).count(), 0);
+    const bpm = page.getByRole("spinbutton", { name: "BPM" });
+    await bpm.fill("240");
+    await bpm.press("Enter");
+    await loop.tap();
+    await play.tap();
+    await countIn.waitFor();
+    await page.waitForFunction(() => window.clicks.length >= 6 && window.drums.length > 0);
+    const initial = await page.evaluate(() => ({ clicks: window.clicks.slice(0, 6), firstDrum: window.drums[0] }));
+    assert.deepEqual(initial.clicks.map(({ pitch }) => pitch), [1400, 950, 950, 950, 1400, 950]);
+    assert.ok(initial.clicks.every(({ time }, index) => Math.abs(time - initial.clicks[0].time - index * .25) < .001));
+    assert.equal(initial.firstDrum, initial.clicks[4].time);
+
+    await active(3).waitFor();
+    await page.locator('.vf-notehead[data-grade="missed"]').first().waitFor({ state: "attached" });
+    await pause.tap();
+    await restart.waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    const beforeResume = await page.evaluate(() => ({ clicks: window.clicks.length, drums: window.drums.length }));
+    await play.tap();
+    await countIn.waitFor();
+    await active(3).waitFor();
+    await page.waitForFunction(previous => window.clicks.length >= previous.clicks + 5 && window.drums.length > previous.drums,
+      beforeResume);
+    const resumed = await page.evaluate(({ clicks }) => window.clicks.slice(clicks, clicks + 5), beforeResume);
+    assert.deepEqual(resumed.slice(0, 4).map(({ pitch }) => pitch), [1400, 950, 950, 950]);
+    assert.ok(resumed.every(({ time }, index) => Math.abs(time - resumed[0].time - index * .25) < .001));
+
+    await countIn.waitFor({ state: "hidden" });
+    await pause.tap();
+    await restart.tap();
+    await countIn.waitFor();
+    await active(1).waitFor();
+    assert.equal(await page.locator('.vf-notehead[data-grade="missed"]').count(), 0);
+    assert.equal(await bpm.inputValue(), "240");
+    assert.equal(await loop.getAttribute("aria-pressed"), "false");
+    assert.equal(await restart.count(), 0);
+    assert.equal(await page.locator(".score-viewport").evaluate(element => element.scrollTop), 0);
+  } finally {
+    await page.close();
+  }
+});
 
 test("serial assignments and calibration settings persist across practice routes", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });

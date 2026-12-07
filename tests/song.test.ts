@@ -27,12 +27,12 @@ test("Always on the Run fits every single cell and ordered pair into the final b
   const readingF = catalog.find(song => song.id === "reading-f")!;
   const [groove] = groupMeasures(readingF);
   const bars = groupMeasures(lesson);
-  assert.equal(lesson.bars, 83);
-  assert.equal(lesson.bpm, 72);
+  assert.equal(lesson.bars, 42);
+  assert.equal(lesson.bpm, 85);
   assert.deepEqual(lesson.timeSignature, [4, 4]);
   assert.deepEqual(Object.entries(lesson.cues ?? {}).flatMap(([bar, cue]) =>
     cue?.section ? [[Number(bar) + 1, cue.section.bars]] : []),
-  [[1, 4], [5, 4], [9, 12], [21, 4], [25, 3], [28, 8], [36, 4], [40, 3], [43, 10], [53, 8], [61, 7], [68, 16]]);
+  [[1, 2], [3, 2], [5, 6], [11, 2], [13, 2], [15, 4], [19, 2], [21, 2], [23, 5], [28, 4], [32, 3], [35, 8]]);
 
   const source = new Map([
     ["A", "1111"], ["B", "1011"], ["C", "1110"], ["D", "1101"],
@@ -45,6 +45,7 @@ test("Always on the Run fits every single cell and ordered pair into the final b
       assert.deepEqual(bar, groove);
       continue;
     }
+    assert.ok(!played.has(fill), `Repeated fill ${fill}`);
     played.add(fill);
     const rhythms = fill.split(" + ");
     assert.ok(rhythms.length === 1 || rhythms.length === 2);

@@ -7,6 +7,7 @@ const paths = {
   stop: <rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" />,
   metronome: <path d="M7 4h6l4 16H4L7 4Zm4 12 9-12M8 16h3" />,
   pause: <path d="M9 5v14m6-14v14" strokeWidth="3" />,
+  restart: <path d="M4 10a8 8 0 1 1 2 8m-2-8V5m0 5h5" />,
   loop: <path d="m16 3 4 4-4 4M20 7H7a3 3 0 0 0-3 3v1m4 10-4-4 4-4m-4 4h13a3 3 0 0 0 3-3v-1" />,
   pad: <><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="12" cy="12" r="3" /></>,
   close: <path d="m6 6 12 12M18 6 6 18" />,

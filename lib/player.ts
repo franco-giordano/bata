@@ -1,5 +1,5 @@
 import { calibrationBeatMs } from "./calibration";
-import { TransportClock } from "./clock";
+import { ticksToSeconds, TransportClock } from "./clock";
 import { hitWindow, type SongPosition, type Target } from "./scoring";
 import { instruments, measureTicks, songTicks, type Instrument, type Song } from "./song";
 
@@ -40,7 +40,8 @@ export class Player {
   private pass = 0;
   private pointer = 0;
   private timer?: ReturnType<typeof setInterval>;
-  private countIn?: () => void;
+  private countIn?: { firstClick: number; beatSeconds: number };
+  private cancelCalibration?: () => void;
   private scheduled: ScheduledHit[] = [];
   private generation = 0;
   onDiscard?: (predicate: (target: Target) => boolean) => void;
@@ -53,6 +54,15 @@ export class Player {
 
   get targets(): readonly Target[] { return this.scheduled; }
   get ended() { return !!this.finished; }
+  get paused() { return this.pausedAt !== undefined && !this.finished; }
+
+  get countInBeat() {
+    if (!this.running || !this.countIn) return;
+    const now = this.audioTime(performance.now());
+    if (now >= this.startTime) return;
+    const { firstClick, beatSeconds } = this.countIn;
+    return Math.max(1, Math.floor((now - firstClick) / beatSeconds) + 1);
+  }
   get scoringCutoff() { return this.finished?.cutoff ?? this.pausedAt; }
 
   get position() {
@@ -99,9 +109,9 @@ export class Player {
     return this.context;
   }
 
-  async play() {
+  async play({ fromStart = false } = {}) {
     if (this.running) return;
-    this.countIn?.();
+    this.cancelCalibration?.();
     const generation = ++this.generation;
     const context = await this.prepareContext();
     if (this.metronomeOnly && !this.metronomeBus) {
@@ -120,19 +130,37 @@ export class Player {
       await this.loading;
     }
     if (generation !== this.generation) return;
-    if (this.finished) this.heldTick = 0;
+    if (this.finished || fromStart) this.heldTick = 0;
     this.discard(() => true);
     this.cancelClicks();
     this.finished = undefined;
     this.pausedAt = undefined;
     this.startTick = this.heldTick;
-    this.startTime = context.currentTime + .055;
     this.endTick = this.loop ? Infinity : (Math.floor(this.startTick / this.length) + 1) * this.length;
-    this.timeline = new TransportClock(this.song.ppqn, this.bpm, this.startTick, this.startTime);
-    this.resetCursor(this.startTick);
+    this.startPlaybackClock(context.currentTime);
     this.running = true;
     this.timer = setInterval(() => this.schedule(), 25);
     this.schedule();
+  }
+
+  private startPlaybackClock(now: number) {
+    this.startTime = now + .055;
+    this.countIn = undefined;
+    if (!this.metronomeOnly) {
+      const [beats] = this.song.timeSignature;
+      const beatTicks = this.measureLength / beats;
+      const beatSeconds = ticksToSeconds(beatTicks, this.bpm, this.song.ppqn);
+      this.countIn = { firstClick: this.startTime, beatSeconds };
+      for (let beat = 0; beat < beats; beat++) {
+        const time = this.startTime + beat * beatSeconds;
+        this.clicks.push({ time, source: this.scheduleClick(this.output!, time, beat === 0) });
+      }
+      // Keep the click evenly spaced when resuming between two beats.
+      const ticksToNextBeat = Math.ceil(this.startTick / beatTicks) * beatTicks - this.startTick;
+      this.startTime += beatSeconds * beats - ticksToSeconds(ticksToNextBeat, this.bpm, this.song.ppqn);
+    }
+    this.timeline = new TransportClock(this.song.ppqn, this.bpm, this.startTick, this.startTime);
+    this.resetCursor(this.startTick);
   }
 
   pause() {
@@ -164,7 +192,15 @@ export class Player {
   setBpm(bpm: number) {
     this.bpm = bpm;
     if (!this.running || !this.timeline || !this.context) return;
-    const cutover = Math.max(this.startTime, this.context.currentTime);
+    const now = this.context.currentTime;
+    if (this.countIn && now < this.startTime) {
+      this.discard(() => true);
+      this.cancelClicks(now);
+      this.startPlaybackClock(now);
+      this.schedule();
+      return;
+    }
+    const cutover = Math.max(this.startTime, now);
     const tick = this.timeline.changeTempo(bpm, cutover);
     this.discard(target => target.time >= cutover);
     this.cancelClicks(cutover);
@@ -177,6 +213,10 @@ export class Player {
     if (!this.running) return;
     this.endTick = loop ? Infinity : (Math.floor(this.currentTick() / this.length) + 1) * this.length;
     this.discard(target => (target.pass + 1) * this.length > this.endTick);
+    if (!loop && this.timeline) {
+      this.cancelClicks(this.timeline.timeAt(this.endTick));
+      this.nextBeatTick = Math.min(this.nextBeatTick, this.endTick);
+    }
     if (!loop && this.pass * this.length >= this.endTick) {
       this.pass = this.endTick / this.length;
       this.pointer = 0;
@@ -198,11 +238,9 @@ export class Player {
   }
 
   private resetCursor(tick: number) {
-    if (this.metronomeOnly) {
-      const beat = this.measureLength / this.song.timeSignature[0];
-      this.nextBeatTick = Math.ceil(tick / beat) * beat;
-      return;
-    }
+    const beat = this.measureLength / this.song.timeSignature[0];
+    this.nextBeatTick = Math.ceil(tick / beat) * beat;
+    if (this.metronomeOnly) return;
     const { hits } = this.song;
     this.pass = Math.floor(tick / this.length);
     const phase = tick - this.pass * this.length;
@@ -223,10 +261,7 @@ export class Player {
   private schedule() {
     if (!this.running || !this.context || !this.timeline) return;
     const now = this.context.currentTime;
-    if (this.metronomeOnly) {
-      this.scheduleMetronome(now, this.timeline, this.metronomeBus!);
-      return;
-    }
+    this.scheduleMetronome(now, this.timeline, this.metronomeBus ?? this.output!);
     if (!this.samples) return;
     const { hits } = this.song;
     this.scheduled = this.scheduled.filter(target => target.time >= now - .8);
@@ -265,11 +300,11 @@ export class Player {
     }
   }
 
-  private scheduleMetronome(now: number, timeline: TransportClock, bus: GainNode) {
+  private scheduleMetronome(now: number, timeline: TransportClock, bus: AudioNode) {
     const beat = this.measureLength / this.song.timeSignature[0];
     this.clicks = this.clicks.filter(click => click.time + .04 > now);
     let time = timeline.timeAt(this.nextBeatTick);
-    while (time <= now + lookahead) {
+    while (this.nextBeatTick < this.endTick && time <= now + lookahead) {
       if (time >= now - clockEpsilon) {
         this.clicks.push({ time, source: this.scheduleClick(bus, time, this.nextBeatTick % this.measureLength === 0) });
       }
@@ -278,7 +313,7 @@ export class Player {
     }
   }
 
-  private scheduleClick(bus: GainNode, time: number, accent: boolean) {
+  private scheduleClick(bus: AudioNode, time: number, accent: boolean) {
     const context = this.context!;
     const oscillator = context.createOscillator();
     const gain = context.createGain();
@@ -295,7 +330,7 @@ export class Player {
 
   async startCalibration(onStart: (start: number) => void) {
     this.pause();
-    this.countIn?.();
+    this.cancelCalibration?.();
     const generation = this.generation;
     const context = await this.prepareContext();
     if (generation !== this.generation) return;
@@ -312,14 +347,14 @@ export class Player {
       }
     };
     const timer = setInterval(schedule, 25);
-    this.countIn = () => { clearInterval(timer); bus.disconnect(); this.countIn = undefined; };
+    this.cancelCalibration = () => { clearInterval(timer); bus.disconnect(); this.cancelCalibration = undefined; };
     onStart(start);
     schedule();
   }
 
   stopCalibration() {
     ++this.generation;
-    this.countIn?.();
+    this.cancelCalibration?.();
   }
 
   dispose() {
