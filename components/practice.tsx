@@ -60,7 +60,37 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     let previousRunning = false;
     let previousCountInBeat: number | undefined;
     let previousResult: ReturnType<typeof controller.scorer.result>;
-    let previousMeasure: ReturnType<ScoreView["showPosition"]>;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let previousFrame = performance.now();
+    let lastScrollTop: number | undefined;
+    let manualScrollAt: number | undefined;
+
+    function followMeasure(now: number, viewport: HTMLDivElement, measure: HTMLDivElement) {
+      const scrollTop = viewport.scrollTop;
+      // A change since our last write comes from scrolling outside of playback.
+      if (lastScrollTop !== undefined && scrollTop !== lastScrollTop) manualScrollAt = now;
+      lastScrollTop = scrollTop;
+
+      const bounds = measure.getBoundingClientRect();
+      const height = viewport.clientHeight;
+      const top = bounds.top - viewport.getBoundingClientRect().top;
+      if (manualScrollAt !== undefined) {
+        // Let the gesture settle and wait for the active bar to come back into view.
+        if (now - manualScrollAt < 160 || top >= height || top + bounds.height <= 0) return;
+        manualScrollAt = undefined;
+      }
+
+      const leadIn = Math.min(bounds.height + 16, height / 4, Math.max(0, height - bounds.height));
+      const target = Math.max(0, Math.min(scrollTop + top - leadIn, viewport.scrollHeight - height));
+      const distance = target - scrollTop;
+      if (Math.abs(distance) < 1) return;
+
+      const fraction = reducedMotion.matches ? 1 : 1 - Math.exp(-Math.min(32, now - previousFrame) / 70);
+      const step = Math.max(1, Math.round(Math.abs(distance) * fraction));
+      viewport.scrollTop = scrollTop + Math.sign(distance) * step;
+      lastScrollTop = viewport.scrollTop;
+    }
+
     const draw = (now: number) => {
       const { tick, pass } = player.position;
       const countInBeat = player.countInBeat;
@@ -68,14 +98,13 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
       const barChanged = bar !== active;
       const playhead = freeTake ? player.running ? bar * player.measureLength + tick : undefined : tick;
       const measure = scoreView.current?.showPosition(playhead);
-      if ((measure !== previousMeasure || !previousRunning) && player.running && measure && scoreViewport.current) {
-        const view = scoreViewport.current.getBoundingClientRect();
-        const bounds = measure.element.getBoundingClientRect();
-        if (bounds.top < view.top || bounds.bottom > view.bottom) {
-          scoreViewport.current.scrollTop += bounds.top - view.top - 16;
-        }
+      if (!player.running) {
+        lastScrollTop = undefined;
+        manualScrollAt = undefined;
+      } else if (measure && scoreViewport.current) {
+        followMeasure(now, scoreViewport.current, measure.element);
       }
-      previousMeasure = measure;
+      previousFrame = now;
       progress.current?.style.setProperty("--progress", String(freeTake && !player.running ? 0 : tick / player.length));
       controller.advance(now);
       const takeStarted = !freeTake && player.running && countInBeat === undefined && controller.canScore && !taking.current;

@@ -268,6 +268,62 @@ test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { 
   }
 });
 
+test("score follow leaves room for upcoming bars and resumes after browsing ahead", { timeout: 25000 }, async () => {
+  const page = await browser.newPage({ locale: "en", viewport: { width: 390, height: 800 } });
+  try {
+    await page.goto(`${siteUrl}practice/reading-a/`);
+    const bpm = page.getByRole("spinbutton", { name: "BPM" });
+    await bpm.fill("240");
+    await bpm.press("Enter");
+    const play = page.getByRole("button", { name: "Play", exact: true });
+    const viewport = page.locator(".score-viewport");
+    const active = bar => viewport.locator(`[data-measure="${bar}"][data-active]`);
+    await play.click();
+    await active(2).waitFor();
+    const scrollFrames = await viewport.evaluate(element => new Promise(resolve => {
+      const positions = [];
+      const sample = () => {
+        if (element.querySelector('[data-measure="3"][data-active]')) positions.push(element.scrollTop);
+        if (positions.length < 20) requestAnimationFrame(sample);
+        else resolve(positions);
+      };
+      requestAnimationFrame(sample);
+    }));
+    assert.ok(new Set(scrollFrames).size > 2, "Follow should scroll over several frames");
+    await page.waitForFunction(() => {
+      const view = document.querySelector(".score-viewport").getBoundingClientRect();
+      const previous = document.querySelector('[data-measure="2"]').getBoundingClientRect();
+      const current = document.querySelector('[data-measure="3"]').getBoundingClientRect();
+      const upcoming = document.querySelector('[data-measure="5"]').getBoundingClientRect();
+      return previous.bottom > view.top && current.top >= view.top &&
+        current.top < view.top + view.height / 3 && upcoming.bottom <= view.bottom;
+    });
+
+    const scrollTop = () => viewport.evaluate(element => element.scrollTop);
+    const beforeBrowsing = await scrollTop();
+    await viewport.hover();
+    await page.mouse.wheel(0, 860);
+    await page.waitForFunction(before => document.querySelector(".score-viewport").scrollTop > before + 800, beforeBrowsing);
+    const browsed = await scrollTop();
+    await active(5).waitFor();
+    assert.equal(await scrollTop(), browsed);
+
+    await viewport.evaluate(element => {
+      const current = element.querySelector("[data-active]").getBoundingClientRect();
+      const view = element.getBoundingClientRect();
+      element.scrollTop += current.top - view.top - element.clientHeight / 2;
+    });
+    await page.waitForFunction(() => {
+      const view = document.querySelector(".score-viewport").getBoundingClientRect();
+      const current = document.querySelector('[data-measure="5"][data-active]')?.getBoundingClientRect();
+      return current && current.top >= view.top && current.top < view.top + view.height / 3;
+    });
+    await play.waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
 async function installMidiFixture(page, { startConnected = true, mappings } = {}) {
   await page.addInitScript(({ startConnected, mappings }) => {
     const access = Object.assign(new EventTarget(), { inputs: new Map() });

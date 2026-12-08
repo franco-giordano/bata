@@ -85,7 +85,7 @@ a { color: inherit; text-decoration: none; }
 .signature { align-self: center; border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; font-size: 12px; }
 .progress { height: 2px; background: var(--soft); }
 .progress > div { width: 100%; height: 100%; background: var(--accent); transform: scaleX(var(--progress, 0)); transform-origin: left; }
-.score-viewport { overflow: auto; scrollbar-gutter: stable; }
+.score-viewport { overflow: auto; overflow-anchor: none; scrollbar-gutter: stable; }
 .sheet { width: min(100% - 32px, 1120px); margin-inline: auto; padding-block: 16px 24px; }
 .sheet > p { color: var(--muted); font-size: 13px; }
 .sheet-row { position: relative; isolation: isolate; min-height: 150px; }
