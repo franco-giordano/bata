@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useTranslations } from "use-intl";
-import { LanguageSelect } from "./language-provider";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { FreeTake, type EmptyBars } from "../lib/free-take";
 import { Player } from "../lib/player";
@@ -209,7 +208,6 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
               {countInBeat !== undefined && <span> · {t("practice.countIn", { beat: countInBeat, total: song.timeSignature[0] })}</span>}</>}</p>
         </div>
         <div className="practice-tools">
-          <LanguageSelect />
           <span className="signature mono">{song.timeSignature.join("/")}</span>
           <PadControls recording={free && taking.current} busy={loading || finishing} onCalibrate={() => {
             controller?.advance(performance.now());

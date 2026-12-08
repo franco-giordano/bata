@@ -59,11 +59,18 @@ test("browser language, live override and localized metadata on existing URLs", 
     await page.getByRole("link", { name: /Reading I — F/ }).click();
     await page.waitForURL("**/practice/reading-f/");
     await page.waitForFunction(() => document.title === "Reading I — F · Bata");
+    assert.equal(await page.locator(".language-select").count(), 0);
+    await page.getByRole("link", { name: "Back to library" }).click();
     await page.getByRole("combobox", { name: "Language" }).selectOption("es");
-    await page.waitForFunction(() => document.title === "Lectura I — F · Bata");
+    await page.getByRole("heading", { name: "Biblioteca" }).waitFor();
     assert.equal(await page.locator("html").getAttribute("lang"), "es-AR");
     await page.goto(`${siteUrl}practice/free/`);
+    await page.getByRole("heading", { name: "Modo libre" }).waitFor();
+    await page.waitForFunction(() => document.title === "Modo libre · Bata");
+    assert.equal(await page.locator(".language-select").count(), 0);
+    await page.getByRole("link", { name: "Volver a la biblioteca" }).click();
     await page.getByRole("combobox", { name: "Idioma" }).selectOption("browser");
+    await page.getByRole("link", { name: "Free practice" }).click();
     await page.getByRole("heading", { name: "Free practice" }).waitFor();
     await page.waitForFunction(() => document.title === "Free practice · Bata");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
@@ -81,9 +88,10 @@ test("a language override works when browser storage is unavailable", async () =
     await page.addInitScript(() => {
       Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Blocked", "SecurityError"); } });
     });
-    await page.goto(`${siteUrl}practice/reading-a/`);
-    await page.getByRole("heading", { name: "Lectura I — A" }).waitFor();
+    await page.goto(siteUrl);
+    await page.getByRole("heading", { name: "Biblioteca" }).waitFor();
     await page.getByRole("combobox", { name: "Idioma" }).selectOption("en");
+    await page.getByRole("link", { name: /Reading I — A/ }).click();
     await page.getByRole("heading", { name: "Reading I — A" }).waitFor();
   } finally {
     await page.close();
