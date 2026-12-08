@@ -534,15 +534,10 @@ test("top-right Pad settings and the same MIDI connection work across library, l
       Number(document.querySelector(".progress > div").style.getPropertyValue("--progress")) > .03);
     await page.evaluate(() => window.midiData([0x99, 38, 100]));
     await page.getByRole("img", { name: /Compás 1.*Bombo: 1 golpe/ }).waitFor();
-    const track = page.getByRole("img", { name: /Bar 1.*Kick: 1 hit/ });
-    await page.getByRole("combobox", { name: "Idioma" }).selectOption("en");
-    await track.waitFor();
-    assert.ok(await page.getByRole("button", { name: "Stop recording" }).isEnabled());
-    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    assert.equal(await page.locator(".language-select").count(), 0);
+    assert.equal(await page.locator("html").getAttribute("lang"), "es-AR");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-    await page.getByRole("button", { name: "Stop recording" }).tap();
-    await page.getByText("Recording stopped").waitFor();
-    await page.getByRole("combobox", { name: "Language" }).selectOption("browser");
+    await page.getByRole("button", { name: "Detener grabación" }).tap();
     await page.getByText("Grabación detenida").waitFor();
     await pad.click();
     await page.getByRole("button", { name: "Desconectar" }).click();
