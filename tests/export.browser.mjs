@@ -220,7 +220,10 @@ test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { 
 
     const bpm = page.getByRole("spinbutton", { name: "BPM" });
     assert.equal(await bpm.inputValue(), "80");
-    assert.equal(await page.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed"), "true");
+    const loop = page.getByRole("button", { name: "Loop" });
+    assert.equal(await loop.getAttribute("aria-pressed"), "false");
+    await loop.click();
+    assert.equal(await loop.getAttribute("aria-pressed"), "true");
     await page.getByRole("button", { name: "Reproducir" }).click();
     await page.waitForFunction(() => window.sampleStarts.length >= 2);
     const progress = () => page.locator(".progress > div").evaluate(node =>
@@ -338,7 +341,7 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
     const bpm = page.getByRole("spinbutton", { name: "BPM" });
     await bpm.fill("240");
     await bpm.press("Enter");
-    await loop.tap();
+    assert.equal(await loop.getAttribute("aria-pressed"), "false");
     await play.tap();
     await countIn.waitFor();
     await page.waitForFunction(() => window.clicks.length >= 6 && window.drums.length > 0);

@@ -21,7 +21,7 @@ export class Player {
   readonly length: number;
   readonly measureLength: number;
   bpm: number;
-  loop = true;
+  loop = false;
   metronome = true;
   running = false;
   private context?: AudioContext;
@@ -128,7 +128,7 @@ export class Player {
     this.finished = undefined;
     this.pausedAt = undefined;
     this.startTick = this.heldTick;
-    this.endTick = this.loop ? Infinity : (Math.floor(this.startTick / this.length) + 1) * this.length;
+    this.endTick = this.metronomeOnly || this.loop ? Infinity : (Math.floor(this.startTick / this.length) + 1) * this.length;
     this.startPlaybackClock(context.currentTime);
     this.running = true;
     this.timer = setInterval(() => this.schedule(), 25);
