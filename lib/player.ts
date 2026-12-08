@@ -5,6 +5,7 @@ import { instruments, measureTicks, songTicks, type Instrument, type Song } from
 
 const lookahead = 0.4;
 const clockEpsilon = 0.0000001;
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const trackGain: Record<Instrument, number> = { hihat: .55, snare: .8, kick: .9 };
 
 interface ScheduledClick {
@@ -112,7 +113,7 @@ export class Player {
     }
     if (!this.metronomeOnly && !this.samples) {
       this.loading ??= Promise.all(instruments.map(async instrument => {
-        const response = await fetch(`/sounds/${instrument}.wav`);
+        const response = await fetch(`${basePath}/sounds/${instrument}.wav`);
         if (!response.ok) throw new Error("No se pudieron cargar los sonidos.");
         return [instrument, await context.decodeAudioData(await response.arrayBuffer())] as const;
       })).then(samples => {

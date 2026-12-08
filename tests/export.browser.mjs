@@ -7,14 +7,17 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 
 const root = resolve("out");
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const mime = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".woff2": "font/woff2", ".wav": "audio/wav", ".txt": "text/plain",
 };
 const server = createServer(async (request, response) => {
-  const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-  const file = resolve(root, "." + (path.endsWith("/") ? path + "index.html" : path));
+  const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
   try {
+    if (!pathname.startsWith(`${basePath}/`)) throw new Error("Outside export mount path");
+    const path = pathname.slice(basePath.length);
+    const file = resolve(root, "." + (path.endsWith("/") ? path + "index.html" : path));
     if (!file.startsWith(root + sep)) throw new Error("Outside export directory");
     const contents = await readFile(file);
     response.writeHead(200, { "Content-Type": mime[extname(file)] ?? "application/octet-stream" });
@@ -25,14 +28,14 @@ const server = createServer(async (request, response) => {
 });
 
 let browser;
-let origin;
+let siteUrl;
 before(async () => {
   assert.ok(existsSync(resolve(root, "index.html")), "Run npm run build before testing the static export.");
   const executablePath = process.env.BATA2_CHROMIUM ??
     ["/usr/bin/chromium", "/usr/bin/chromium-browser"].find(existsSync);
   browser = await chromium.launch({ executablePath, args: ["--disable-dev-shm-usage"] });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  origin = `http://localhost:${server.address().port}`;
+  siteUrl = `http://localhost:${server.address().port}${basePath}/`;
 });
 
 after(async () => {
@@ -45,7 +48,7 @@ test("search, filter, mobile navigation and direct desktop links in the export",
   const errors = [];
   phone.on("pageerror", error => errors.push(error));
   try {
-    await phone.goto(origin);
+    await phone.goto(siteUrl);
     assert.equal(await phone.getByRole("heading", { name: "Biblioteca" }).count(), 1);
     await phone.getByRole("button", { name: "4/4 4" }).click();
     await phone.getByRole("searchbox").fill("lectúra j");
@@ -76,7 +79,7 @@ test("search, filter, mobile navigation and direct desktop links in the export",
   const desktop = await browser.newPage({ viewport: { width: 1280, height: 820 } });
   try {
     for (const letter of ["a", "f", "j"]) {
-      const response = await desktop.goto(`${origin}/practice/reading-${letter}/`);
+      const response = await desktop.goto(`${siteUrl}practice/reading-${letter}/`);
       assert.equal(response.status(), 200);
       assert.equal(await desktop.locator("h1").textContent(), `Lectura I — ${letter.toUpperCase()}`);
     }
@@ -116,7 +119,7 @@ test("search, filter, mobile navigation and direct desktop links in the export",
 test("the fill lesson is searchable and engraves the full arrangement on mobile", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   try {
-    await page.goto(origin);
+    await page.goto(siteUrl);
     await page.getByRole("searchbox").fill("kravitz");
     await page.getByRole("link", { name: /Always on the Run.*Lenny Kravitz.*42 compases/ }).tap();
     await page.waitForURL("**/practice/always-on-the-run/");
@@ -155,7 +158,7 @@ test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { 
         return stop.apply(this, args);
       };
     });
-    await page.goto(`${origin}/practice/reading-a/`);
+    await page.goto(`${siteUrl}practice/reading-a/`);
     await page.getByRole("button", { name: "Pad", exact: true }).click();
     await page.getByText("Web MIDI no está disponible.").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
@@ -264,7 +267,7 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
         return sampleStart.call(this, time);
       };
     });
-    await page.goto(`${origin}/practice/always-on-the-run/`);
+    await page.goto(`${siteUrl}practice/always-on-the-run/`);
     await page.getByRole("button", { name: "Pad", exact: true }).tap();
     await page.getByRole("button", { name: "Conectar MIDI" }).tap();
     await page.getByText("MIDI conectado").waitFor();
@@ -330,7 +333,7 @@ test("top-right Pad settings and the same MIDI connection work across library, l
         return start.call(this, time);
       };
     });
-    await page.goto(origin);
+    await page.goto(siteUrl);
     const pad = page.getByRole("button", { name: "Pad", exact: true });
     const close = page.getByRole("button", { name: "Cerrar ajustes de pad" });
     assert.equal(await page.locator("header").getByRole("button", { name: "Pad", exact: true }).count(), 1);
@@ -443,7 +446,7 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
         return start.call(this, time, ...args);
       };
     });
-    await page.goto(`${origin}/practice/reading-a/`);
+    await page.goto(`${siteUrl}practice/reading-a/`);
     await page.getByRole("button", { name: "Pad", exact: true }).click();
     await page.getByRole("button", { name: "Conectar MIDI" }).click();
     await page.getByText("MIDI conectado").waitFor();
@@ -501,7 +504,7 @@ test("free recording writes assigned pads onto the score and retains the take on
         return start.call(this, time);
       };
     });
-    await page.goto(origin);
+    await page.goto(siteUrl);
     await page.getByRole("link", { name: "Modo libre" }).click();
     await page.waitForURL("**/practice/free/");
     const record = page.getByRole("button", { name: "Grabar", exact: true });
@@ -563,7 +566,7 @@ test("free recording engraves mixed rhythms and supports touch editing and undo 
         return start.call(this, time);
       };
     });
-    await page.goto(`${origin}/practice/free/`);
+    await page.goto(`${siteUrl}practice/free/`);
     await page.getByRole("button", { name: "Pad", exact: true }).tap();
     await page.getByRole("button", { name: "Conectar MIDI" }).tap();
     await page.getByText("MIDI conectado").waitFor();
