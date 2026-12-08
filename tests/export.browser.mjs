@@ -43,8 +43,55 @@ after(async () => {
   server.close();
 });
 
+test("browser language, live override and localized metadata on existing URLs", async () => {
+  const page = await browser.newPage({ locale: "en-GB", viewport: { width: 320, height: 720 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error));
+  try {
+    await page.goto(siteUrl);
+    await page.getByRole("heading", { name: "Library" }).waitFor();
+    await page.waitForFunction(() => document.title === "Bata · Library");
+    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    assert.equal(await page.locator("head title").count(), 1);
+    assert.equal(await page.locator('meta[name="description"]').getAttribute("content"), "Drum practice and rhythm library.");
+    await page.getByRole("searchbox").fill("reading f 16 bars");
+    await page.getByText("1 result", { exact: true }).waitFor();
+    await page.getByRole("link", { name: /Reading I — F/ }).click();
+    await page.waitForURL("**/practice/reading-f/");
+    await page.waitForFunction(() => document.title === "Reading I — F · Bata");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("es");
+    await page.waitForFunction(() => document.title === "Lectura I — F · Bata");
+    assert.equal(await page.locator("html").getAttribute("lang"), "es-AR");
+    await page.goto(`${siteUrl}practice/free/`);
+    await page.getByRole("combobox", { name: "Idioma" }).selectOption("browser");
+    await page.getByRole("heading", { name: "Free practice" }).waitFor();
+    await page.waitForFunction(() => document.title === "Free practice · Bata");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.reload();
+    await page.getByRole("heading", { name: "Free practice" }).waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("a language override works when browser storage is unavailable", async () => {
+  const page = await browser.newPage({ locale: "fr-FR" });
+  try {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Blocked", "SecurityError"); } });
+    });
+    await page.goto(`${siteUrl}practice/reading-a/`);
+    await page.getByRole("heading", { name: "Lectura I — A" }).waitFor();
+    await page.getByRole("combobox", { name: "Idioma" }).selectOption("en");
+    await page.getByRole("heading", { name: "Reading I — A" }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
 test("search, filter, mobile navigation and direct desktop links in the export", async () => {
-  const phone = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  const phone = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   const errors = [];
   phone.on("pageerror", error => errors.push(error));
   try {
@@ -76,7 +123,7 @@ test("search, filter, mobile navigation and direct desktop links in the export",
     await phone.close();
   }
 
-  const desktop = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  const desktop = await browser.newPage({ locale: "es-AR", viewport: { width: 1280, height: 820 } });
   try {
     for (const letter of ["a", "f", "j"]) {
       const response = await desktop.goto(`${siteUrl}practice/reading-${letter}/`);
@@ -117,7 +164,7 @@ test("search, filter, mobile navigation and direct desktop links in the export",
 });
 
 test("the fill lesson is searchable and engraves the full arrangement on mobile", async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   try {
     await page.goto(siteUrl);
     await page.getByRole("searchbox").fill("kravitz");
@@ -127,8 +174,8 @@ test("the fill lesson is searchable and engraves the full arrangement on mobile"
     await score.getByRole("img", { name: /Compás 1\. Intro · guitarra · 2 compases/ }).waitFor();
     assert.equal(await score.locator("[data-measure]").count(), 42);
     assert.equal(await page.getByRole("spinbutton", { name: "BPM" }).inputValue(), "85");
-    await score.getByRole("img", { name: /Compás 2\. Fill C\. Hi-hat: 6 golpes, Redoblante: 4 golpes, Bombo: 3 golpes/ }).waitFor();
-    await score.getByRole("img", { name: /Compás 10\. Fill C \+ B\. Hi-hat: 4 golpes, Redoblante: 7 golpes, Bombo: 1 golpes/ }).waitFor();
+    await score.getByRole("img", { name: /Compás 2\. Fill C\. Hi-hat: 6 golpes, Redoblante: 4 golpes y Bombo: 3 golpes/ }).waitFor();
+    await score.getByRole("img", { name: /Compás 10\. Fill C \+ B\. Hi-hat: 4 golpes, Redoblante: 7 golpes y Bombo: 1 golpe/ }).waitFor();
     await score.getByRole("img", { name: /Compás 35\. Outro · 8 compases/ }).waitFor();
     const fillStaff = score.locator(".sheet-row").nth(9);
     await fillStaff.locator(".vf-notehead").first().waitFor({ state: "attached" });
@@ -141,7 +188,7 @@ test("the fill lesson is searchable and engraves the full arrangement on mobile"
 });
 
 test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { timeout: 35000 }, async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 } });
   try {
     await page.addInitScript(() => {
       // Playback must also work in browsers without Web MIDI.
@@ -250,7 +297,7 @@ async function installMidiFixture(page, { startConnected = true, mappings } = {}
 }
 
 test("guided practice counts in, keeps clicking, and can restart from the top after a pause", { timeout: 12000 }, async () => {
-  const page = await browser.newPage({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: "es-AR", viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true });
   try {
     await installMidiFixture(page, { mappings: { 36: "kick" } });
     await page.addInitScript(() => {
@@ -323,7 +370,7 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
 });
 
 test("top-right Pad settings and the same MIDI connection work across library, lesson and free mode", { timeout: 20000 }, async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   try {
     await installMidiFixture(page, { startConnected: false });
     await page.addInitScript(() => {
@@ -419,8 +466,16 @@ test("top-right Pad settings and the same MIDI connection work across library, l
     await page.waitForFunction(() =>
       Number(document.querySelector(".progress > div").style.getPropertyValue("--progress")) > .03);
     await page.evaluate(() => window.midiData([0x99, 38, 100]));
-    await page.getByRole("img", { name: /Compás 1.*Bombo: 1 golpes/ }).waitFor();
-    await page.getByRole("button", { name: "Detener grabación" }).tap();
+    await page.getByRole("img", { name: /Compás 1.*Bombo: 1 golpe/ }).waitFor();
+    const track = page.getByRole("img", { name: /Bar 1.*Kick: 1 hit/ });
+    await page.getByRole("combobox", { name: "Idioma" }).selectOption("en");
+    await track.waitFor();
+    assert.ok(await page.getByRole("button", { name: "Stop recording" }).isEnabled());
+    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.getByRole("button", { name: "Stop recording" }).tap();
+    await page.getByText("Recording stopped").waitFor();
+    await page.getByRole("combobox", { name: "Language" }).selectOption("browser");
     await page.getByText("Grabación detenida").waitFor();
     await pad.click();
     await page.getByRole("button", { name: "Desconectar" }).click();
@@ -436,7 +491,7 @@ test("top-right Pad settings and the same MIDI connection work across library, l
 });
 
 test("MIDI hits color the live score and appear in the finished take", { timeout: 12000 }, async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 } });
   try {
     await installMidiFixture(page, { mappings: { 36: "kick", 38: "snare" } });
     await page.addInitScript(() => {
@@ -493,7 +548,7 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
 });
 
 test("free recording writes assigned pads onto the score and retains the take on stop", { timeout: 12000 }, async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 } });
   try {
     await installMidiFixture(page, { mappings: { 36: "kick", 38: "snare" } });
     await page.addInitScript(() => {
@@ -530,7 +585,7 @@ test("free recording writes assigned pads onto the score and retains the take on
         }, expected + 15 - performance.now());
       }
     });
-    await page.getByRole("img", { name: /Compás 1.*Redoblante: 1 golpes.*Bombo: 1 golpes/ }).waitFor();
+    await page.getByRole("img", { name: /Compás 1.*Redoblante: 1 golpe.*Bombo: 1 golpe/ }).waitFor();
     await page.getByRole("img", { name: /Compás 2.*Bombo: 2 golpes/ }).waitFor();
     await page.getByText("×2", { exact: true }).waitFor();
     assert.equal(await page.locator('[data-active="true"]').getAttribute("data-measure"), "2");
@@ -553,7 +608,7 @@ test("free recording writes assigned pads onto the score and retains the take on
 });
 
 test("free recording engraves mixed rhythms and supports touch editing and undo in the static export", { timeout: 15000 }, async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   page.setDefaultTimeout(4500);
   const errors = [];
   page.on("pageerror", error => errors.push(error));
@@ -621,7 +676,7 @@ test("free recording engraves mixed rhythms and supports touch editing and undo 
     await sheet.getByRole("img", { name: /Compás 3.*Bombo: 3 golpes/ }).waitFor();
     await page.getByRole("button", { name: "Detener grabación" }).tap();
     await page.getByText("Grabación detenida").waitFor();
-    await sheet.getByRole("img", { name: /Compás 3.*Redoblante: 1 golpes.*Bombo: 3 golpes/ }).waitFor();
+    await sheet.getByRole("img", { name: /Compás 3.*Redoblante: 1 golpe.*Bombo: 3 golpes/ }).waitFor();
     assert.equal(await sheet.locator(".sheet-row").nth(2).locator(".vf-tuplet").count(), 1);
 
     await emptyBars.selectOption("repeat");

@@ -1,8 +1,9 @@
+import { useFormatter, useTranslations } from "use-intl";
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import type { EngravedMeasure, MeasureLayout, Position } from "../lib/engraving";
 import type { TranscribedBar } from "../lib/free-take";
 import { tickNumber } from "../lib/rhythm";
-import { groupMeasures, instrumentNames, instruments, type MeasureHits, type Song } from "../lib/song";
+import { groupMeasures, instruments, type MeasureHits, type Song } from "../lib/song";
 import { noteMarkKey, type ScoreMark } from "../lib/take";
 
 type EngraveRow = typeof import("../lib/engraving").engraveRow;
@@ -32,6 +33,7 @@ export const Score = memo(function Score({
   song: Song; length: number; ref?: Ref<ScoreView>; marks?: readonly ScoreMark[]; barOffset?: number;
   recorded?: readonly MeasureHits[]; transcription?: readonly TranscribedBar[]; selectedMeasure?: number; showFinal?: boolean;
 }) {
+  const t = useTranslations("practice");
   const sheet = useRef<HTMLDivElement>(null);
   const views = useRef<MeasureView[]>([]);
   const current = useRef<MeasureView | undefined>(undefined);
@@ -98,9 +100,9 @@ export const Score = memo(function Score({
     },
   }), [length, barCount]);
 
-  return <div ref={sheet} className={transcription ? "sheet transcription" : "sheet"} role="group" aria-label="Partitura de batería">
-    {error && <p role="alert">No se pudo dibujar la partitura.</p>}
-    {!engrave && !error && <p role="status">Cargando partitura…</p>}
+  return <div ref={sheet} className={transcription ? "sheet transcription" : "sheet"} role="group" aria-label={t("padSheet")}>
+    {error && <p role="alert">{t("scoreError")}</p>}
+    {!engrave && !error && <p role="status">{t("scoreLoading")}</p>}
     {engrave && rows.map(measures => <ScoreRow key={measures[0].bar} song={song} measures={measures}
       engrave={engrave} length={length} width={Math.max(width, measures.at(-1)!.x + measures.at(-1)!.width + 1)} views={views} onError={setError}
       marks={marksByBar} barOffset={barOffset} selectedMeasure={selectedMeasure} />)}
@@ -119,6 +121,8 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   barOffset: number;
   selectedMeasure?: number;
 }) {
+  const t = useTranslations();
+  const format = useFormatter();
   const host = useRef<HTMLDivElement>(null);
   const overlays = useRef<(HTMLDivElement | null)[]>([]);
   const [engraved, setEngraved] = useState<EngravedMeasure[]>([]);
@@ -156,11 +160,16 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
     {measures.map(({ bar, x, width, hits }, index) => {
       const absoluteBar = bar + barOffset;
       const cue = song.cues?.[absoluteBar];
-      const section = cue?.section && `${cue.section.name} · ${cue.section.bars} compases`;
-      const fill = cue?.fill && `Fill ${cue.fill}`;
+      const sectionData = cue?.section;
+      const section = sectionData && t("score.section", {
+        name: sectionData.id ? t(`sections.${sectionData.id}`) : sectionData.name,
+        count: sectionData.bars,
+      });
+      const fill = cue?.fill && t("score.fill", { fill: cue.fill });
       const notes = instruments.filter(voice => hits[voice].length)
-        .map(voice => `${instrumentNames[voice]}: ${hits[voice].length} golpes`).join(", ");
-      const label = [`Compás ${absoluteBar + 1}`, section, fill, notes || "Silencio"].filter(Boolean).join(". ");
+        .map(voice => t("score.hits", { instrument: t(`instruments.${voice}`), count: hits[voice].length }));
+      const label = [t("bar.label", { bar: absoluteBar + 1 }), section, fill,
+        notes.length ? format.list(notes) : t("score.silence")].filter(Boolean).join(". ");
       return <div className="measure" key={bar} data-measure={absoluteBar + 1} style={{ left: x, width }}
         ref={element => { overlays.current[index] = element; }}
         data-selected={selectedMeasure === absoluteBar + 1 || undefined}

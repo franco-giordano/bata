@@ -1,12 +1,6 @@
 export const instruments = ["hihat", "snare", "kick"] as const;
 export type Instrument = (typeof instruments)[number];
 
-export const instrumentNames: Record<Instrument, string> = {
-  hihat: "Hi-hat",
-  snare: "Redoblante",
-  kick: "Bombo",
-};
-
 export interface Hit {
   readonly tick: number;
   readonly instrument: Instrument;
@@ -16,7 +10,7 @@ export interface Hit {
 export type MeasureHits = Record<Instrument, Hit[]>;
 
 export interface MeasureCue {
-  readonly section?: { readonly name: string; readonly bars: number };
+  readonly section?: { readonly id?: string; readonly name: string; readonly bars: number };
   readonly fill?: string;
 }
 

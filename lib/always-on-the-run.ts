@@ -12,6 +12,7 @@ type Cell = keyof typeof cells;
 type Fill = readonly [Cell] | readonly [Cell, Cell];
 
 interface Section {
+  id: string;
   name: string;
   bars: number;
   fills: Readonly<Partial<Record<number, Fill>>>;
@@ -20,18 +21,18 @@ interface Section {
 // The practice chart shortens each section of the 83-bar arrangement.
 // Fill positions are one-based within each section.
 const sections: readonly Section[] = [
-  { name: "Intro · guitarra", bars: 2, fills: { 2: ["C"] } },
-  { name: "Intro · banda", bars: 2, fills: { 2: ["A"] } },
-  { name: "Estrofa 1", bars: 6, fills: { 2: ["B"], 4: ["A", "D"], 6: ["C", "B"] } },
-  { name: "Estribillo 1", bars: 2, fills: { 2: ["D"] } },
-  { name: "Interludio 1", bars: 2, fills: { 2: ["C", "A"] } },
-  { name: "Estrofa 2", bars: 4, fills: { 2: ["B", "D"], 4: ["A", "A"] } },
-  { name: "Estribillo 2", bars: 2, fills: { 2: ["D", "A"] } },
-  { name: "Interludio 2", bars: 2, fills: { 2: ["C", "C"] } },
-  { name: "Solo de guitarra", bars: 5, fills: { 2: ["D", "B"], 5: ["A", "C"] } },
-  { name: "Estrofa 3", bars: 4, fills: { 2: ["B", "C"], 4: ["B", "A"] } },
-  { name: "Estribillo 3", bars: 3, fills: { 3: ["D", "D"] } },
-  { name: "Outro", bars: 8, fills: { 2: ["A", "B"], 4: ["B", "B"], 6: ["C", "D"], 8: ["D", "C"] } },
+  { id: "guitarIntro", name: "Intro · guitarra", bars: 2, fills: { 2: ["C"] } },
+  { id: "bandIntro", name: "Intro · banda", bars: 2, fills: { 2: ["A"] } },
+  { id: "verse1", name: "Estrofa 1", bars: 6, fills: { 2: ["B"], 4: ["A", "D"], 6: ["C", "B"] } },
+  { id: "chorus1", name: "Estribillo 1", bars: 2, fills: { 2: ["D"] } },
+  { id: "interlude1", name: "Interludio 1", bars: 2, fills: { 2: ["C", "A"] } },
+  { id: "verse2", name: "Estrofa 2", bars: 4, fills: { 2: ["B", "D"], 4: ["A", "A"] } },
+  { id: "chorus2", name: "Estribillo 2", bars: 2, fills: { 2: ["D", "A"] } },
+  { id: "interlude2", name: "Interludio 2", bars: 2, fills: { 2: ["C", "C"] } },
+  { id: "guitarSolo", name: "Solo de guitarra", bars: 5, fills: { 2: ["D", "B"], 5: ["A", "C"] } },
+  { id: "verse3", name: "Estrofa 3", bars: 4, fills: { 2: ["B", "C"], 4: ["B", "A"] } },
+  { id: "chorus3", name: "Estribillo 3", bars: 3, fills: { 3: ["D", "D"] } },
+  { id: "outro", name: "Outro", bars: 8, fills: { 2: ["A", "B"], 4: ["B", "B"], 6: ["C", "D"], 8: ["D", "C"] } },
 ];
 
 export function alwaysOnTheRun(readingF: Song): Song {
@@ -58,7 +59,7 @@ export function alwaysOnTheRun(readingF: Song): Song {
       }
       if (localBar === 1 || ending.length) {
         cues[bar] = {
-          section: localBar === 1 ? { name: section.name, bars: section.bars } : undefined,
+          section: localBar === 1 ? { id: section.id, name: section.name, bars: section.bars } : undefined,
           fill: ending.length ? ending.join(" + ") : undefined,
         };
       }

@@ -1,10 +1,9 @@
+import { useFormatter, useTranslations } from "use-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { instrumentNames, measureTicks, type Hit, type Song } from "../lib/song";
+import { measureTicks, type Hit, type Song } from "../lib/song";
 import { noteMarkKey, type ScoreMark, type TakePass } from "../lib/take";
-import { GradeBadge, GradeTotals, signedOffset } from "./feedback";
+import { GradeBadge, GradeTotals, SignedOffset } from "./feedback";
 import { Score } from "./score";
-
-const beatFormat = new Intl.NumberFormat("es", { maximumFractionDigits: 2 });
 
 function firstReviewBar(pass: TakePass) {
   const bar = pass.bars.findIndex(item => item.totals.early + item.totals.late + item.totals.missed + item.totals.extra > 0);
@@ -12,6 +11,8 @@ function firstReviewBar(pass: TakePass) {
 }
 
 export function TakeReport({ song, passes }: { song: Song; passes: readonly TakePass[] }) {
+  const t = useTranslations();
+  const format = useFormatter();
   const [passIndex, setPassIndex] = useState(passes.length - 1);
   const pass = passes[passIndex];
   const [bar, setBar] = useState(() => firstReviewBar(pass));
@@ -59,43 +60,43 @@ export function TakeReport({ song, passes }: { song: Song; passes: readonly Take
   return <article className="take-report" aria-labelledby="take-report-title">
     <header className="report-heading">
       <div>
-        <h2 ref={heading} id="take-report-title" tabIndex={-1}>Resultados de la toma</h2>
-        <p>{count} {count === 1 ? "compás recorrido" : "compases recorridos"}</p>
+        <h2 ref={heading} id="take-report-title" tabIndex={-1}>{t("report.title")}</h2>
+        <p>{t("report.barCount", { count })}</p>
       </div>
-      {passes.length > 1 && <label>Vuelta <select value={passIndex} onChange={event => {
+      {passes.length > 1 && <label>{t("report.pass")} <select value={passIndex} onChange={event => {
         const index = Number(event.target.value);
         setPassIndex(index);
         setBar(firstReviewBar(passes[index]));
       }}>{passes.map(({ pass }, index) => <option key={pass} value={index}>{pass + 1}</option>)}</select></label>}
     </header>
     <GradeTotals totals={pass.totals} />
-    {!hasResults && <p className="report-empty">No hubo golpes ni notas evaluadas en esta toma.</p>}
+    {!hasResults && <p className="report-empty">{t("report.empty")}</p>}
     <div className="report-tools">
-      <div className="report-tabs" role="group" aria-label="Partitura para revisar">
-        <button aria-pressed={!performed} onClick={() => setPerformed(false)}>Ejercicio</button>
-        <button aria-pressed={performed} onClick={() => setPerformed(true)}>Tu interpretación</button>
+      <div className="report-tabs" role="group" aria-label={t("report.scoreToReview")}>
+        <button aria-pressed={!performed} onClick={() => setPerformed(false)}>{t("report.exercise")}</button>
+        <button aria-pressed={performed} onClick={() => setPerformed(true)}>{t("report.performed")}</button>
       </div>
-      <select aria-label="Compás para revisar" value={bar} onChange={event => setBar(Number(event.target.value))}>
-        <option value={-1}>Todos los compases</option>
+      <select aria-label={t("report.barToReview")} value={bar} onChange={event => setBar(Number(event.target.value))}>
+        <option value={-1}>{t("report.allBars")}</option>
         {pass.bars.map((item, index) => {
           const errors = item.totals.early + item.totals.late + item.totals.missed + item.totals.extra;
-          return <option key={index} value={index}>Compás {index + 1}{errors ? ` · ${errors} ${errors === 1 ? "error" : "errores"}` : ""}</option>;
+          return <option key={index} value={index}>{t("bar.label", { bar: index + 1 })}{errors > 0 && ` · ${t("report.errors", { count: errors })}`}</option>;
         })}
       </select>
     </div>
-    {performed && <p className="report-note">Los golpes que coinciden se escriben en la nota del ejercicio. Los extra se ubican en la semicorchea más cercana.</p>}
+    {performed && <p className="report-note">{t("report.notation")}</p>}
     <Score song={sheet} length={length} marks={marks} barOffset={Math.max(0, bar)} />
-    {chosenBar && <section className="report-detail" aria-label={`Detalle del compás ${bar + 1}`}>
-      <h3>Detalle del compás {bar + 1}</h3>
+    {chosenBar && <section className="report-detail" aria-label={t("report.detail", { bar: bar + 1 })}>
+      <h3>{t("report.detail", { bar: bar + 1 })}</h3>
       {chosenBar.events.length ? <table>
-        <thead><tr><th>Pulso</th><th>Instrumento</th><th>Resultado</th><th>Desfase</th></tr></thead>
+        <thead><tr><th>{t("report.beat")}</th><th>{t("report.instrument")}</th><th>{t("report.grade")}</th><th>{t("report.offset")}</th></tr></thead>
         <tbody>{chosenBar.events.map(({ feedback, tick }, index) => <tr key={index}>
-          <td className="mono">{beatFormat.format(1 + (tick - offset) / (length / song.timeSignature[0]))}</td>
-          <td>{instrumentNames[feedback.instrument]}</td>
+          <td className="mono">{format.number(1 + (tick - offset) / (length / song.timeSignature[0]), { maximumFractionDigits: 2 })}</td>
+          <td>{t(`instruments.${feedback.instrument}`)}</td>
           <td><GradeBadge grade={feedback.grade} /></td>
-          <td className="mono">{feedback.offsetMs === undefined ? "—" : signedOffset(feedback.offsetMs)}</td>
+          <td className="mono">{feedback.offsetMs === undefined ? "—" : <SignedOffset offset={feedback.offsetMs} />}</td>
         </tr>)}</tbody>
-      </table> : <p className="report-empty">Sin notas evaluadas en este compás.</p>}
+      </table> : <p className="report-empty">{t("report.emptyBar")}</p>}
     </section>}
   </article>;
 }

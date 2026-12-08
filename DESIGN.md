@@ -180,7 +180,7 @@ motion:
 
 ## Voice & Content Strategy
 
-Copy is concise, utilitarian, and written in Spanish to match the practice context (`compás 12 de 32`, `Loop activo`, `Editar`). Numbers use tabular alignment (`tabular-nums`) so BPM and measure counters never jitter during playback.
+Copy is concise and utilitarian in Argentine Spanish and English. Numbers use tabular alignment (`tabular-nums`) so BPM and measure counters never jitter during playback.
 
 ## Components
 

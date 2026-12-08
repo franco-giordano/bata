@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "use-intl";
+import { LanguageSelect } from "./language-provider";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { FreeTake, type EmptyBars } from "../lib/free-take";
 import { Player } from "../lib/player";
@@ -17,6 +19,8 @@ import { Score, type ScoreView } from "./score";
 import { TakeReport } from "./take-report";
 
 export function Practice({ song, free = false }: { song: Song; free?: boolean }) {
+  const t = useTranslations();
+  const title = t.has(`songs.${song.id}`) ? t(`songs.${song.id}`) : song.title;
   const session = usePadSession();
   const [player] = useState(() => new Player(song, free));
   const [freeTake] = useState(() => free ? new FreeTake() : undefined);
@@ -27,7 +31,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   const [, refresh] = useReducer(count => count + 1, 0);
   const [bpm, setBpm] = useState(song.bpm);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
   const [report, setReport] = useState<readonly TakePass[]>();
   const [reportOpen, setReportOpen] = useState(false);
   const taking = useRef(false);
@@ -143,7 +147,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   const canRecord = !!controller?.canScore;
   const canRestart = !free && player.paused;
   const countInBeat = player.countInBeat;
-  const playLabel = free ? player.running ? "Detener grabación" : "Grabar" : player.running ? "Pausar" : "Reproducir";
+  const playLabel = free ? player.running ? t("practice.stopRecording") : t("practice.record") : player.running ? t("practice.pause") : t("practice.play");
 
   async function togglePlay(fromStart = false) {
     if (fromStart && (free || !player.paused)) return;
@@ -160,7 +164,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     if (!controller || loading || session?.calibrating || finishing || (free && !canRecord)) return;
     if (player.ended) pad.current?.reset();
     setLoading(true);
-    setError("");
+    setError(false);
     try {
       await player.play({ fromStart });
       if (!player.running) return;
@@ -179,7 +183,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         if (scoreViewport.current) scoreViewport.current.scrollTop = 0;
       }
     }
-    catch { setError("No se pudo iniciar el audio."); }
+    catch { setError(true); }
     finally { setLoading(false); }
   }
 
@@ -192,15 +196,20 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   }
 
   return <main className={reviewingFree ? "practice reviewing-free" : "practice"}>
+    <title>{t("metadata.practice", { title })}</title>
+    <meta name="description" content={t("metadata.description")} />
     <header className="practice-header">
       <div className="practice-width practice-title">
-        <Link className="icon-button back" href="/" aria-label="Volver a la biblioteca"><Icon name="back" /></Link>
-        <div className="practice-heading"><h1>{song.title}</h1>
-          <p className="mono">{reportOpen ? "Revisión de práctica" :
-            <>Compás <strong>{bar}</strong>{!free && ` de ${song.bars}`}
-              {countInBeat !== undefined && <span> · Cuenta previa {countInBeat}/{song.timeSignature[0]}</span>}</>}</p>
+        <Link className="icon-button back" href="/" aria-label={t("practice.back")}><Icon name="back" /></Link>
+        <div className="practice-heading"><h1>{title}</h1>
+          <p className="mono">{reportOpen ? t("practice.review") :
+            <>{free
+              ? t.rich("bar.current", { bar, strong: chunks => <strong>{chunks}</strong> })
+              : t.rich("bar.progress", { bar, total: song.bars, strong: chunks => <strong>{chunks}</strong> })}
+              {countInBeat !== undefined && <span> · {t("practice.countIn", { beat: countInBeat, total: song.timeSignature[0] })}</span>}</>}</p>
         </div>
         <div className="practice-tools">
+          <LanguageSelect />
           <span className="signature mono">{song.timeSignature.join("/")}</span>
           <PadControls recording={free && taking.current} busy={loading || finishing} onCalibrate={() => {
             controller?.advance(performance.now());
@@ -232,22 +241,22 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         updateFreeScore();
       }} />}
     <div className="practice-bottom">
-      {error && <p role="alert" className="audio-error">{error}</p>}
-      {reportOpen ? <footer className="transport" aria-label="Controles de revisión">
+      {error && <p role="alert" className="audio-error">{t("practice.audioError")}</p>}
+      {reportOpen ? <footer className="transport" aria-label={t("practice.reviewControls")}>
         <div className="practice-width report-footer">
-          <button className="small-button" onClick={() => setReportOpen(false)}>Volver a la práctica</button>
+          <button className="small-button" onClick={() => setReportOpen(false)}>{t("practice.returnPractice")}</button>
         </div>
       </footer> : <>
       {free && <div className="feedback-strip">
         <div className="practice-width feedback-strip-inner">
           <p className="feedback-status" role="status">
-            {finishing ? "Finalizando…" : player.running ? canRecord ? "Grabando" : "Grabando · Sin pads asignados disponibles" :
-              player.ended ? "Grabación detenida" : canRecord ? "Listo para grabar" : "Conectá una entrada MIDI y asigná un pad."}
+            {finishing ? t("practice.finalizing") : player.running ? canRecord ? t("practice.recording") : t("practice.recordingUnavailable") :
+              player.ended ? t("practice.stopped") : canRecord ? t("practice.ready") : t("practice.connectPads")}
           </p>
-          <label className="empty-bars">Compases vacíos
+          <label className="empty-bars">{t("practice.emptyBars")}
             <select value={emptyBars} onChange={event => setEmptyBars(event.target.value as EmptyBars)}>
-              <option value="repeat">Repetir</option>
-              <option value="keep">Conservar</option>
+              <option value="repeat">{t("practice.repeat")}</option>
+              <option value="keep">{t("practice.keep")}</option>
             </select>
           </label>
         </div>
@@ -256,33 +265,33 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         <div className="practice-width feedback-strip-inner">
           <p className="feedback-status" role="status">
             {taking.current ? <>
-              <span className="mono">Vuelta {pass + 1}</span>
-              {score?.latest ? <LatestFeedback feedback={score.latest} /> : <span>Tocá con el pad</span>}
-            </> : <span>Última toma</span>}
+              <span className="mono">{t("practice.pass", { pass: pass + 1 })}</span>
+              {score?.latest ? <LatestFeedback feedback={score.latest} /> : <span>{t("practice.playPad")}</span>}
+            </> : <span>{t("practice.lastTake")}</span>}
           </p>
           {taking.current
             ? <button className="small-button finish-button" disabled={finishing || calibrating || loading}
                 onClick={() => { player.finish(); refresh(); }}>
-                {finishing ? "Finalizando…" : "Finalizar toma"}
+                {finishing ? t("practice.finalizing") : t("practice.finishTake")}
               </button>
-            : <button className="small-button" onClick={() => setReportOpen(true)}>Ver resultados</button>}
+            : <button className="small-button" onClick={() => setReportOpen(true)}>{t("practice.results")}</button>}
         </div>
         {taking.current && <div className="practice-width live-totals"><GradeTotals totals={totals} /></div>}
       </div>}
-      <footer className="transport" aria-label="Controles de reproducción">
+      <footer className="transport" aria-label={t("practice.transport")}>
         <div className="practice-width transport-inner">
           <button ref={playButton} className={free ? "play-button record-button" : "play-button"}
             aria-label={playLabel} onClick={() => void togglePlay()}
             disabled={!controller || loading || calibrating || finishing || (free && !player.running && !canRecord)}>
             <Icon name={free ? player.running ? "stop" : "record" : player.running ? "pause" : "play"} size={22} />
-            {free && <span>{player.running ? "Detener" : "Grabar"}</span>}
+            {free && <span>{player.running ? t("practice.stop") : t("practice.record")}</span>}
           </button>
           {canRestart && <button className="transport-toggle restart-button" onClick={() => void togglePlay(true)}
             disabled={loading || calibrating || finishing}>
-            <Icon name="restart" size={19} /><span>Reiniciar</span>
+            <Icon name="restart" size={19} /><span>{t("practice.restart")}</span>
           </button>}
-          <div className="tempo-control" role="group" aria-label="Tempo">
-            <button className="icon-button" onClick={() => changeBpm(bpm - 1)} disabled={bpm <= 30} aria-label="Bajar BPM"><Icon name="minus" size={16} /></button>
+          <div className="tempo-control" role="group" aria-label={t("practice.tempo")}>
+            <button className="icon-button" onClick={() => changeBpm(bpm - 1)} disabled={bpm <= 30} aria-label={t("practice.lowerBpm")}><Icon name="minus" size={16} /></button>
             <div className="tempo-display">
               <input type="number" aria-label="BPM" min="30" max="240" key={bpm} defaultValue={bpm}
                 onBlur={event => {
@@ -293,16 +302,16 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
                 onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
               <span>BPM</span>
             </div>
-            <button className="icon-button" onClick={() => changeBpm(bpm + 1)} disabled={bpm >= 240} aria-label="Subir BPM"><Icon name="plus" size={16} /></button>
+            <button className="icon-button" onClick={() => changeBpm(bpm + 1)} disabled={bpm >= 240} aria-label={t("practice.raiseBpm")}><Icon name="plus" size={16} /></button>
           </div>
           {free ?
-            <button className="transport-toggle metronome-button" aria-label="Metrónomo" aria-pressed={player.metronome}
+            <button className="transport-toggle metronome-button" aria-label={t("practice.metronome")} aria-pressed={player.metronome}
               onClick={() => { player.setMetronome(!player.metronome); refresh(); }}>
-              <Icon name="metronome" size={19} /><span>Metrónomo</span>
+              <Icon name="metronome" size={19} /><span>{t("practice.metronome")}</span>
             </button> :
-            <button className="transport-toggle" aria-label="Loop" aria-pressed={player.loop}
+            <button className="transport-toggle" aria-label={t("practice.loop")} aria-pressed={player.loop}
               onClick={() => { player.setLoop(!player.loop); refresh(); }}>
-              <Icon name="loop" size={19} /><span>Loop</span>
+              <Icon name="loop" size={19} /><span>{t("practice.loop")}</span>
             </button>}
         </div>
       </footer>

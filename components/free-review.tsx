@@ -1,12 +1,9 @@
+import { useTranslations } from "use-intl";
 import { useState } from "react";
 import type { TranscribedBar } from "../lib/free-take";
 import { automatic, editGrid, freePpqn, noteValues, tickNumber, tupletRatios, tupletValues,
   type NoteValue, type Reading, type ScoreTick } from "../lib/rhythm";
-import { instrumentNames, instruments, type Instrument } from "../lib/song";
-
-const names: Record<NoteValue, string> = {
-  1: "Redonda", 2: "Blanca", 4: "Negra", 8: "Corchea", 16: "Semicorchea", 32: "Fusa", 64: "Semifusa",
-};
+import { instruments, type Instrument } from "../lib/song";
 
 function beatLabel(tick: ScoreTick) {
   const position = tickNumber(tick);
@@ -30,14 +27,15 @@ export function FreeReview({ bars, bar, canUndo, selectBar, reinterpret, edit, u
   edit: (instrument: Instrument, tick: ScoreTick, action: "add" | "remove" | "move", to?: ScoreTick) => void;
   undo: () => void;
 }) {
+  const t = useTranslations();
   return <section className="free-review practice-width" aria-labelledby="free-review-heading">
     <div className="free-review-heading">
-      <h2 id="free-review-heading">Editar compás</h2>
-      <select aria-label="Compás para editar" value={bar.index}
+      <h2 id="free-review-heading">{t("review.editBar")}</h2>
+      <select aria-label={t("review.barToEdit")} value={bar.index}
         onChange={event => selectBar(Number(event.target.value))}>
-        {bars.map(({ index }, display) => <option key={index} value={index}>Compás {display + 1}</option>)}
+        {bars.map(({ index }, display) => <option key={index} value={index}>{t("bar.label", { bar: display + 1 })}</option>)}
       </select>
-      <button className="small-button" disabled={!canUndo} onClick={undo}>Deshacer</button>
+      <button className="small-button" disabled={!canUndo} onClick={undo}>{t("review.undo")}</button>
     </div>
     <BarEditor key={bar.index} bar={bar} reinterpret={reinterpret} edit={edit} />
   </section>;
@@ -48,6 +46,7 @@ function BarEditor({ bar, reinterpret, edit }: {
   reinterpret: (reading: Reading) => void;
   edit: (instrument: Instrument, tick: ScoreTick, action: "add" | "remove" | "move", to?: ScoreTick) => void;
 }) {
+  const t = useTranslations();
   const [draft, setDraft] = useState<{ current: Reading; next: Reading }>();
   const reading = draft?.current === bar.reading ? draft.next : bar.reading;
   const setReading = (next: Reading) => setDraft({ current: bar.reading, next });
@@ -63,7 +62,7 @@ function BarEditor({ bar, reinterpret, edit }: {
 
   return <>
     <div className="free-review-fields">
-      <label>Lectura
+      <label>{t("review.reading")}
         <select value={reading.kind === "tuplet" ? reading.count : reading.kind}
           onChange={event => {
             const kind = event.target.value;
@@ -76,18 +75,18 @@ function BarEditor({ bar, reinterpret, edit }: {
               setReading({ kind: "tuplet", count, value: values.includes(value) ? value : values[0] });
             }
           }}>
-          <option value="auto">Automático</option>
-          <option value="straight">Recta</option>
+          <option value="auto">{t("review.automatic")}</option>
+          <option value="straight">{t("review.straight")}</option>
           {tupletRatios.map(({ count, occupied }) => <option key={count} value={count}>
-            {count === 3 ? "Tresillo (3:2)" : `Grupo ${count}:${occupied}`}
+            {count === 3 ? t("review.triplet") : t("review.tuplet", { count, occupied })}
           </option>)}
         </select>
       </label>
-      {reading.kind !== "auto" && <label>Valor escrito
+      {reading.kind !== "auto" && <label>{t("review.noteValue")}
         <select value={reading.value}
           onChange={event => setReading({ ...reading, value: Number(event.target.value) as NoteValue })}>
           {(reading.kind === "tuplet" ? tupletValues(reading.count) : noteValues).map(value =>
-            <option key={value} value={value}>{names[value]}</option>)}
+            <option key={value} value={value}>{t(`notes.${value}`)}</option>)}
         </select>
       </label>}
       <button className="small-button" onClick={() => {
@@ -95,34 +94,34 @@ function BarEditor({ bar, reinterpret, edit }: {
         setDraft(undefined);
         setSelected(undefined);
         setMoving(false);
-      }}>Reinterpretar</button>
+      }}>{t("review.reinterpret")}</button>
     </div>
     <div className="free-review-fields">
-      <label>Instrumento
+      <label>{t("review.instrument")}
         <select value={instrument} onChange={event => {
           setInstrument(event.target.value as Instrument);
           setSelected(undefined);
           setMoving(false);
         }}>
-          {instruments.map(instrument => <option key={instrument} value={instrument}>{instrumentNames[instrument]}</option>)}
+          {instruments.map(instrument => <option key={instrument} value={instrument}>{t(`instruments.${instrument}`)}</option>)}
         </select>
       </label>
-      <div className="free-edit-actions" aria-label="Editar golpe" role="group">
+      <div className="free-edit-actions" aria-label={t("review.editHit")} role="group">
         <button className="small-button" disabled={tick === undefined || moving}
-          onClick={() => { if (tick !== undefined) edit(instrument, tick, "add"); }}>Agregar</button>
+          onClick={() => { if (tick !== undefined) edit(instrument, tick, "add"); }}>{t("review.add")}</button>
         <button className="small-button" disabled={!occupied || moving}
-          onClick={() => { if (tick !== undefined) edit(instrument, tick, "remove"); }}>Quitar</button>
+          onClick={() => { if (tick !== undefined) edit(instrument, tick, "remove"); }}>{t("review.remove")}</button>
         <button className="small-button" aria-pressed={moving} disabled={!occupied}
-          onClick={() => setMoving(!moving)}>{moving ? "Cancelar" : "Mover"}</button>
+          onClick={() => setMoving(!moving)}>{moving ? t("review.cancel") : t("review.move")}</button>
       </div>
     </div>
-    <div className="free-edit-grid" role="group" aria-label="Cuadrícula del compás">
+    <div className="free-edit-grid" role="group" aria-label={t("review.grid")}>
       {grid.map(position => {
         const value = tickNumber(position);
         const count = counts.get(value) ?? 0;
         const label = beatLabel(position);
         return <button className="rhythm-cell" key={value} type="button" aria-pressed={value === selected}
-          data-note={count > 0} aria-label={`Tiempo ${label}, ${count} ${count === 1 ? "golpe" : "golpes"}`}
+          data-note={count > 0} aria-label={t("review.beat", { label, count })}
           onClick={() => {
             if (moving && tick !== undefined && value !== selected) edit(instrument, tick, "move", position);
             setSelected(value);
@@ -132,6 +131,6 @@ function BarEditor({ bar, reinterpret, edit }: {
         </button>;
       })}
     </div>
-    <p className="free-edit-hint" aria-live="polite">{moving ? "Elegí el tiempo de destino." : "Elegí un tiempo para editar."}</p>
+    <p className="free-edit-hint" aria-live="polite">{moving ? t("review.pickDestination") : t("review.pickBeat")}</p>
   </>;
 }

@@ -114,7 +114,7 @@ export class Player {
     if (!this.metronomeOnly && !this.samples) {
       this.loading ??= Promise.all(instruments.map(async instrument => {
         const response = await fetch(`${basePath}/sounds/${instrument}.wav`);
-        if (!response.ok) throw new Error("No se pudieron cargar los sonidos.");
+        if (!response.ok) throw new Error(`Could not load audio sample: ${instrument}`);
         return [instrument, await context.decodeAudioData(await response.arrayBuffer())] as const;
       })).then(samples => {
         this.samples = Object.fromEntries(samples) as Record<Instrument, AudioBuffer>;

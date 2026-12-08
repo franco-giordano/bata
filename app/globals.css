@@ -76,7 +76,12 @@ a { color: inherit; text-decoration: none; }
 .practice-heading h1 { font-size: 24px; font-weight: 700; line-height: 1.13; letter-spacing: -.5px; }
 .practice-heading p { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .practice-heading strong { color: var(--deep-accent); font-weight: 650; }
+.header-controls { display: flex; align-items: center; gap: 6px; }
+.language-select { max-width: 9rem; }
 .practice-tools { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 520px) {
+  .practice-tools { flex-wrap: wrap; justify-content: flex-end; max-width: 9rem; }
+}
 .signature { align-self: center; border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; font-size: 12px; }
 .progress { height: 2px; background: var(--soft); }
 .progress > div { width: 100%; height: 100%; background: var(--accent); transform: scaleX(var(--progress, 0)); transform-origin: left; }

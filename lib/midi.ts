@@ -21,7 +21,7 @@ export class MidiInput implements PadInput {
   get enabled() { return this.access !== undefined; }
   get devices() {
     return [...this.ports.values()].filter(port => port.status === "open").map(({ input }) => ({
-      id: input.id, name: input.name || input.manufacturer || "Entrada MIDI",
+      id: input.id, name: input.name || input.manufacturer || "",
     }));
   }
 
