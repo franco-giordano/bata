@@ -139,6 +139,7 @@
     "reading-a": "Lectura I — A",
     "reading-f": "Lectura I — F",
     "reading-j": "Lectura I — J",
+    "fills-practice": "Práctica de fills",
     "free": "Modo libre"
   },
   "notes": {
@@ -170,15 +171,15 @@
     "detail": "Detalle del compás {bar, number}"
   },
   "sections": {
-    "guitarIntro": "Intro · guitarra",
-    "bandIntro": "Intro · banda",
+    "intro1": "Intro 1",
+    "intro2": "Intro 2",
     "verse1": "Estrofa 1",
     "chorus1": "Estribillo 1",
     "interlude1": "Interludio 1",
     "verse2": "Estrofa 2",
     "chorus2": "Estribillo 2",
     "interlude2": "Interludio 2",
-    "guitarSolo": "Solo de guitarra",
+    "break": "Puente",
     "verse3": "Estrofa 3",
     "chorus3": "Estribillo 3",
     "outro": "Outro"

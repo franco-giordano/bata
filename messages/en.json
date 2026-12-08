@@ -139,6 +139,7 @@
     "reading-a": "Reading I — A",
     "reading-f": "Reading I — F",
     "reading-j": "Reading I — J",
+    "fills-practice": "Fills Practice",
     "free": "Free practice"
   },
   "notes": {
@@ -170,15 +171,15 @@
     "detail": "Bar {bar, number} details"
   },
   "sections": {
-    "guitarIntro": "Intro · guitar",
-    "bandIntro": "Intro · band",
+    "intro1": "Intro 1",
+    "intro2": "Intro 2",
     "verse1": "Verse 1",
     "chorus1": "Chorus 1",
     "interlude1": "Interlude 1",
     "verse2": "Verse 2",
     "chorus2": "Chorus 2",
     "interlude2": "Interlude 2",
-    "guitarSolo": "Guitar solo",
+    "break": "Bridge",
     "verse3": "Verse 3",
     "chorus3": "Chorus 3",
     "outro": "Outro"

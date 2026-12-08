@@ -18,24 +18,23 @@ interface Section {
   fills: Readonly<Partial<Record<number, Fill>>>;
 }
 
-// The practice chart shortens each section of the 83-bar arrangement.
 // Fill positions are one-based within each section.
 const sections: readonly Section[] = [
-  { id: "guitarIntro", name: "Intro · guitarra", bars: 2, fills: { 2: ["C"] } },
-  { id: "bandIntro", name: "Intro · banda", bars: 2, fills: { 2: ["A"] } },
+  { id: "intro1", name: "Intro 1", bars: 2, fills: { 2: ["C"] } },
+  { id: "intro2", name: "Intro 2", bars: 2, fills: { 2: ["A"] } },
   { id: "verse1", name: "Estrofa 1", bars: 6, fills: { 2: ["B"], 4: ["A", "D"], 6: ["C", "B"] } },
   { id: "chorus1", name: "Estribillo 1", bars: 2, fills: { 2: ["D"] } },
   { id: "interlude1", name: "Interludio 1", bars: 2, fills: { 2: ["C", "A"] } },
   { id: "verse2", name: "Estrofa 2", bars: 4, fills: { 2: ["B", "D"], 4: ["A", "A"] } },
   { id: "chorus2", name: "Estribillo 2", bars: 2, fills: { 2: ["D", "A"] } },
   { id: "interlude2", name: "Interludio 2", bars: 2, fills: { 2: ["C", "C"] } },
-  { id: "guitarSolo", name: "Solo de guitarra", bars: 5, fills: { 2: ["D", "B"], 5: ["A", "C"] } },
+  { id: "break", name: "Puente", bars: 5, fills: { 2: ["D", "B"], 5: ["A", "C"] } },
   { id: "verse3", name: "Estrofa 3", bars: 4, fills: { 2: ["B", "C"], 4: ["B", "A"] } },
   { id: "chorus3", name: "Estribillo 3", bars: 3, fills: { 3: ["D", "D"] } },
   { id: "outro", name: "Outro", bars: 8, fills: { 2: ["A", "B"], 4: ["B", "B"], 6: ["C", "D"], 8: ["D", "C"] } },
 ];
 
-export function alwaysOnTheRun(readingF: Song): Song {
+export function fillsPractice(readingF: Song): Song {
   const { ppqn, timeSignature } = readingF;
   const barLength = measureTicks(ppqn, timeSignature);
   const groove = readingF.hits.filter(hit => hit.tick < barLength);
@@ -67,7 +66,7 @@ export function alwaysOnTheRun(readingF: Song): Song {
   }
 
   return validateSong({
-    id: "always-on-the-run", title: "Always on the Run", artist: "Lenny Kravitz",
+    id: "fills-practice", title: "Fills Practice",
     bpm: 85, bars: bar, ppqn, timeSignature, hits, cues,
   });
 }

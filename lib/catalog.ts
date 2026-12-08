@@ -1,4 +1,4 @@
-import { alwaysOnTheRun } from "./always-on-the-run";
+import { fillsPractice } from "./fills-practice";
 import { instruments, measureTicks, validateSong, type Song } from "./song";
 
 // Step positions are transcribed from ../bata/src/model.ts, Lectura I.
@@ -33,4 +33,4 @@ const [readingA, readingF, readingJ] = readingI.map(({ letter, hihat, kick }): S
   });
 });
 
-export const catalog = [readingA, readingF, readingJ, alwaysOnTheRun(readingF)];
+export const catalog = [readingA, readingF, readingJ, fillsPractice(readingF)];

@@ -22,8 +22,8 @@ test("each of the 16 bars matches the source Lectura I tracks", () => {
   }
 });
 
-test("Always on the Run fits every single cell and ordered pair into the final beats", () => {
-  const lesson = catalog.find(song => song.id === "always-on-the-run")!;
+test("Fills Practice fits every single cell and ordered pair into the final beats", () => {
+  const lesson = catalog.find(song => song.id === "fills-practice")!;
   const readingF = catalog.find(song => song.id === "reading-f")!;
   const [groove] = groupMeasures(readingF);
   const bars = groupMeasures(lesson);

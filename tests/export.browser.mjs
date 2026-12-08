@@ -175,11 +175,11 @@ test("the fill lesson is searchable and engraves the full arrangement on mobile"
   const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   try {
     await page.goto(siteUrl);
-    await page.getByRole("searchbox").fill("kravitz");
-    await page.getByRole("link", { name: /Always on the Run.*Lenny Kravitz.*42 compases/ }).tap();
-    await page.waitForURL("**/practice/always-on-the-run/");
+    await page.getByRole("searchbox").fill("practica de fills");
+    await page.getByRole("link", { name: /Práctica de fills.*42 compases/ }).tap();
+    await page.waitForURL("**/practice/fills-practice/");
     const score = page.getByRole("group", { name: "Partitura de batería" });
-    await score.getByRole("img", { name: /Compás 1\. Intro · guitarra · 2 compases/ }).waitFor();
+    await score.getByRole("img", { name: /Compás 1\. Intro 1 · 2 compases/ }).waitFor();
     assert.equal(await score.locator("[data-measure]").count(), 42);
     assert.equal(await page.getByRole("spinbutton", { name: "BPM" }).inputValue(), "85");
     await score.getByRole("img", { name: /Compás 2\. Fill C\. Hi-hat: 6 golpes, Redoblante: 4 golpes y Bombo: 3 golpes/ }).waitFor();
@@ -322,7 +322,7 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
         return sampleStart.call(this, time);
       };
     });
-    await page.goto(`${siteUrl}practice/always-on-the-run/`);
+    await page.goto(`${siteUrl}practice/fills-practice/`);
     await page.getByRole("button", { name: "Pad", exact: true }).tap();
     await page.getByRole("button", { name: "Conectar MIDI" }).tap();
     await page.getByText("MIDI conectado").waitFor();

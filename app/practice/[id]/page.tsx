@@ -4,14 +4,16 @@ import { catalog } from "../../../lib/catalog";
 
 type Props = { params: Promise<{ id: string }> };
 
+const legacyFillId = "always-on-the-run";
+
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return catalog.map(({ id }) => ({ id }));
+  return [...catalog.map(({ id }) => ({ id })), { id: legacyFillId }];
 }
 
 export default async function PracticePage({ params }: Props) {
   const { id } = await params;
-  const song = catalog.find(song => song.id === id);
+  const song = catalog.find(song => song.id === (id === legacyFillId ? "fills-practice" : id));
   if (!song) notFound();
   return <Practice key={song.id} song={song} />;
 }
