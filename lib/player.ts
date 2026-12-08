@@ -1,4 +1,4 @@
-import { calibrationBeatMs } from "./calibration";
+import { audioTime, scheduleClick } from "./audio";
 import { ticksToSeconds, TransportClock } from "./clock";
 import { hitWindow, type SongPosition, type Target } from "./scoring";
 import { instruments, measureTicks, songTicks, type Instrument, type Song } from "./song";
@@ -41,7 +41,6 @@ export class Player {
   private pointer = 0;
   private timer?: ReturnType<typeof setInterval>;
   private countIn?: { firstClick: number; beatSeconds: number };
-  private cancelCalibration?: () => void;
   private scheduled: ScheduledHit[] = [];
   private generation = 0;
   onDiscard?: (predicate: (target: Target) => boolean) => void;
@@ -73,14 +72,7 @@ export class Player {
   }
 
   audioTime(performanceMs: number) {
-    const context = this.context;
-    if (!context) return -Infinity;
-    const stamp = context.getOutputTimestamp?.();
-    if (stamp?.performanceTime && stamp.contextTime !== undefined) {
-      return stamp.contextTime + (performanceMs - stamp.performanceTime) / 1000;
-    }
-    const time = context.currentTime - (context.baseLatency || 0) - (context.outputLatency || 0);
-    return time + (performanceMs - performance.now()) / 1000;
+    return this.context ? audioTime(this.context, performanceMs) : -Infinity;
   }
 
   scoringPositionAt(time: number): SongPosition | undefined {
@@ -111,7 +103,6 @@ export class Player {
 
   async play({ fromStart = false } = {}) {
     if (this.running) return;
-    this.cancelCalibration?.();
     const generation = ++this.generation;
     const context = await this.prepareContext();
     if (this.metronomeOnly && !this.metronomeBus) {
@@ -153,7 +144,7 @@ export class Player {
       this.countIn = { firstClick: this.startTime, beatSeconds };
       for (let beat = 0; beat < beats; beat++) {
         const time = this.startTime + beat * beatSeconds;
-        this.clicks.push({ time, source: this.scheduleClick(this.output!, time, beat === 0) });
+        this.clicks.push({ time, source: scheduleClick(this.output!, time, beat === 0) });
       }
       // Keep the click evenly spaced when resuming between two beats.
       const ticksToNextBeat = Math.ceil(this.startTick / beatTicks) * beatTicks - this.startTick;
@@ -306,60 +297,15 @@ export class Player {
     let time = timeline.timeAt(this.nextBeatTick);
     while (this.nextBeatTick < this.endTick && time <= now + lookahead) {
       if (time >= now - clockEpsilon) {
-        this.clicks.push({ time, source: this.scheduleClick(bus, time, this.nextBeatTick % this.measureLength === 0) });
+        this.clicks.push({ time, source: scheduleClick(bus, time, this.nextBeatTick % this.measureLength === 0) });
       }
       this.nextBeatTick += beat;
       time = timeline.timeAt(this.nextBeatTick);
     }
   }
 
-  private scheduleClick(bus: AudioNode, time: number, accent: boolean) {
-    const context = this.context!;
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = accent ? 1400 : 950;
-    gain.gain.setValueAtTime(.3, time);
-    gain.gain.exponentialRampToValueAtTime(.001, time + .035);
-    oscillator.connect(gain);
-    gain.connect(bus);
-    oscillator.start(time);
-    oscillator.stop(time + .04);
-    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-    return oscillator;
-  }
-
-  async startCalibration(onStart: (start: number) => void) {
-    this.pause();
-    this.cancelCalibration?.();
-    const generation = this.generation;
-    const context = await this.prepareContext();
-    if (generation !== this.generation) return;
-    const start = context.currentTime + .12;
-    const bus = context.createGain();
-    bus.connect(this.output!);
-    const interval = calibrationBeatMs / 1000;
-    let beat = 0;
-    const schedule = () => {
-      while (start + beat * interval <= context.currentTime + .12) {
-        const time = start + beat * interval;
-        if (time >= context.currentTime - .01) this.scheduleClick(bus, time, beat % 4 === 0);
-        beat++;
-      }
-    };
-    const timer = setInterval(schedule, 25);
-    this.cancelCalibration = () => { clearInterval(timer); bus.disconnect(); this.cancelCalibration = undefined; };
-    onStart(start);
-    schedule();
-  }
-
-  stopCalibration() {
-    ++this.generation;
-    this.cancelCalibration?.();
-  }
-
   dispose() {
     this.pause();
-    this.stopCalibration();
     void this.context?.close();
   }
 }

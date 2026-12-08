@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "./icon";
+import { PadControls } from "./pad-controls";
 import type { Song } from "../lib/song";
 
 const meterOf = (song: Song) => song.timeSignature.join("/");
@@ -21,7 +22,10 @@ export function Library({ songs }: { songs: readonly Song[] }) {
 
   return <div className="library-shell">
     <header className="library-header">
-      <div className="library-width wordmark"><span className="brand-icon"><Icon name="brand" size={20} /></span>Bata</div>
+      <div className="library-width library-toolbar">
+        <div className="wordmark"><span className="brand-icon"><Icon name="brand" size={20} /></span>Bata</div>
+        <PadControls />
+      </div>
     </header>
     <main className="library-width library">
       <div className="library-title">

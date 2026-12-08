@@ -2,18 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ticksToSeconds, TransportClock } from "../lib/clock";
 import { FreeTake } from "../lib/free-take";
-import { controlKey, midiControl, type InputHit, type PadInput } from "../lib/input";
+import { MIDI_PROFILE, controlKey, midiControl, type Control, type InputHit, type PadInput } from "../lib/input";
 import { PadPractice } from "../lib/pad-practice";
+import { PadSession } from "../lib/pad-session";
 import { automatic, freeBarTicks, freePpqn, tickNumber, tupletRatios, type NoteValue } from "../lib/rhythm";
-import { SerialDecoder } from "../lib/serial";
 import type { Instrument } from "../lib/song";
-
-const arduino = (id: string) => ({ profile: "arduino", id });
 
 function record(take: FreeTake, tick: number, instrument: Instrument = "snare", velocity = 90) {
   const pass = Math.max(0, Math.floor(tick / freeBarTicks));
   take.strike({ pass, tick: tick - pass * freeBarTicks }, instrument, {
-    control: arduino("1"), onset: tick / 2, velocity,
+    control: midiControl("Kit", 9, 38), onset: tick / 2, velocity,
   });
 }
 
@@ -191,10 +189,11 @@ test("repeated and uncertain strikes survive edits, reinterpretation and undo", 
 
 class ReplayInput implements PadInput {
   readonly status = "connected";
-  readonly deliveryAllowanceMs = 70;
+  readonly profile = MIDI_PROFILE;
+  readonly deliveryAllowanceMs = 50;
   private listener?: Parameters<PadInput["subscribe"]>[0];
 
-  constructor(readonly profile: string) {}
+  hasControl(control: Control) { return control.profile === this.profile; }
   async connect() {}
   async disconnect() {}
   subscribe(listener: Parameters<PadInput["subscribe"]>[0]) {
@@ -205,56 +204,50 @@ class ReplayInput implements PadInput {
   send(hit: InputHit) { this.listener?.hit(hit); }
 }
 
-test("Arduino CSV and future MIDI identities replay through the same take across tempo changes and stop", () => {
-  const midi = [midiControl("kit A", 9, 38), midiControl("kit B", 9, 38), midiControl("kit A", 10, 38), midiControl("kit A", 9, 42)];
-  assert.equal(new Set(midi.map(controlKey)).size, 4);
-  const serial = [arduino("1"), arduino("2"), arduino("3"), arduino("4")];
+test("MIDI controls stay distinct in a take across tempo changes and stop", () => {
+  const controls = [
+    midiControl("kit A", 9, 38), midiControl("kit B", 9, 38),
+    midiControl("kit A", 10, 38), midiControl("kit A", 9, 42),
+  ];
+  assert.equal(new Set(controls.map(controlKey)).size, 4);
   const instruments: Instrument[] = ["snare", "kick", "hihat", "kick"];
-  const assignments = Object.fromEntries([serial, midi].flatMap(controls =>
-    controls.map((control, index) => [controlKey(control), instruments[index]])));
-  const captures = [serial, midi].map(controls => {
-    const take = new FreeTake();
-    const input = new ReplayInput(controls[0].profile);
-    const timeline = new TransportClock(freePpqn, 80, 0, 1);
-    const decoder = new SerialDecoder();
-    const clock = {
-      scoringCutoff: undefined as number | undefined,
-      targets: [],
-      audioTime: (ms: number) => ms / 1000,
-      scoringPositionAt(time: number) {
-        if (time < 1 || time >= (this.scoringCutoff ?? Infinity)) return;
-        const absolute = timeline.tickAt(time);
-        return { pass: Math.floor(absolute / freeBarTicks), tick: absolute % freeBarTicks };
-      },
-    };
-    const practice = new PadPractice(input, clock, assignments, () => {}, () => {});
-    practice.correction = 12;
-    practice.onFreeHit = (position, instrument, hit) => take.strike(position, instrument, hit);
-    const send = (index: number, onset: number, delay = 15) => {
-      if (input.profile === "arduino") {
-        decoder.push(new TextEncoder().encode(`${index + 1},1023,${onset}\n`), onset + delay, hit => input.send(hit));
-      } else input.send({ control: controls[index], onset, velocity: 127 });
-    };
-    send(0, 1012);
-    send(1, 1427);
-    timeline.changeTempo(120, 2.5);
-    send(2, 2113, 33); // Received after the tempo change with an earlier calibrated onset.
-    send(3, 2914);
-    clock.scoringCutoff = 3.6;
-    assert.equal(practice.readyToReview(3660), false);
-    send(0, 3589, 66);
-    send(0, 3630); // Calibrated onset is after stop.
-    assert.equal(practice.readyToReview(3683), true);
-    practice.closeTake(false);
-    send(0, 3595);
-    take.finish(1);
-    assert.equal(take.strikes.length, 5);
-    assert.deepEqual(take.strikes.map(strike => strike.onset), [1000, 1415, 2101, 2902, 3577]);
-    assert.ok(Math.abs(take.strikes[2].tick - (2.101 - 1) * 2240) < 1e-9);
-    assert.ok(Math.abs(take.strikes[3].tick - (3360 + .402 * 3360)) < 1e-9);
-    assert.deepEqual(take.strikes.map(strike => strike.control), [0, 1, 2, 3, 0].map(index => controls[index]));
-    practice.dispose();
-    return { strikes: take.strikes.map(({ control: _control, ...strike }) => strike), measures: take.measures() };
-  });
-  assert.deepEqual(captures[0], captures[1]);
+  const assignments = Object.fromEntries(controls.map((control, index) => [controlKey(control), instruments[index]]));
+  const take = new FreeTake();
+  const input = new ReplayInput();
+  const timeline = new TransportClock(freePpqn, 80, 0, 1);
+  const clock = {
+    scoringCutoff: undefined as number | undefined,
+    targets: [],
+    audioTime: (ms: number) => ms / 1000,
+    scoringPositionAt(time: number) {
+      if (time < 1 || time >= (this.scoringCutoff ?? Infinity)) return;
+      const absolute = timeline.tickAt(time);
+      return { pass: Math.floor(absolute / freeBarTicks), tick: absolute % freeBarTicks };
+    },
+  };
+  const session = new PadSession(input, assignments, 12);
+  const practice = new PadPractice(session, clock, () => {});
+  practice.onFreeHit = (position, instrument, hit) => take.strike(position, instrument, hit);
+  const send = (index: number, onset: number) => input.send({ control: controls[index], onset, velocity: 127 });
+  send(0, 1012);
+  send(1, 1427);
+  timeline.changeTempo(120, 2.5);
+  send(2, 2113); // Received after the tempo change with an earlier calibrated onset.
+  send(3, 2914);
+  clock.scoringCutoff = 3.6;
+  assert.equal(practice.readyToReview(3660), false);
+  send(0, 3589);
+  send(0, 3630); // Calibrated onset is after stop.
+  assert.equal(practice.readyToReview(3663), true);
+  practice.closeTake(false);
+  send(0, 3595);
+  take.finish(1);
+  assert.equal(take.strikes.length, 5);
+  assert.deepEqual(take.strikes.map(strike => strike.onset), [1000, 1415, 2101, 2902, 3577]);
+  assert.ok(Math.abs(take.strikes[2].tick - (2.101 - 1) * 2240) < 1e-9);
+  assert.ok(Math.abs(take.strikes[3].tick - (3360 + .402 * 3360)) < 1e-9);
+  assert.deepEqual(take.strikes.map(strike => strike.control), [0, 1, 2, 3, 0].map(index => controls[index]));
+  assert.deepEqual(take.strikes.map(strike => strike.instrument), ["snare", "kick", "hihat", "kick", "snare"]);
+  practice.dispose();
+  session.dispose();
 });

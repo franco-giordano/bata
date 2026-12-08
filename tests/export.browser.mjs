@@ -141,8 +141,8 @@ test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { 
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
   try {
     await page.addInitScript(() => {
-      // Playback must also work in browsers without Web Serial.
-      Object.defineProperty(navigator, "serial", { value: undefined });
+      // Playback must also work in browsers without Web MIDI.
+      Object.defineProperty(navigator, "requestMIDIAccess", { value: undefined });
       const { start, stop } = AudioBufferSourceNode.prototype;
       window.sampleStarts = [];
       window.sampleStops = [];
@@ -157,7 +157,7 @@ test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { 
     });
     await page.goto(`${origin}/practice/reading-a/`);
     await page.getByRole("button", { name: "Pad", exact: true }).click();
-    await page.getByText("Web Serial no está disponible en este navegador.").waitFor();
+    await page.getByText("Web MIDI no está disponible.").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
 
     const bpm = page.getByRole("spinbutton", { name: "BPM" });
@@ -207,31 +207,50 @@ test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { 
   }
 });
 
-async function installSerialFixture(page) {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "serial", { value: {
-      async requestPort() {
-        return {
-          readable: new ReadableStream({
-            start(controller) {
-              window.serialData = text => controller.enqueue(new TextEncoder().encode(text));
-              window.unplugPad = () => controller.error(new Error("unplugged"));
-            },
-          }),
-          async open() {},
-          async close() {},
-        };
-      },
+async function installMidiFixture(page, { startConnected = true, mappings } = {}) {
+  await page.addInitScript(({ startConnected, mappings }) => {
+    const access = Object.assign(new EventTarget(), { inputs: new Map() });
+    window.midiCalls = { requests: 0, opens: 0, closes: 0 };
+    window.setMidiDevice = (id, pluggedIn) => {
+      if (pluggedIn) {
+        access.inputs.set(id, {
+          id, name: id === "kit" ? "Drum Kit" : "Other MIDI",
+          state: "connected",
+          async open() { window.midiCalls.opens++; },
+          async close() { window.midiCalls.closes++; },
+        });
+      } else {
+        const input = access.inputs.get(id);
+        if (input) input.state = "disconnected";
+        access.inputs.delete(id);
+      }
+      access.dispatchEvent(new Event("statechange"));
+    };
+    if (startConnected) window.setMidiDevice("kit", true);
+    window.midiData = (bytes, onset = performance.now(), id = "kit") => {
+      const event = new MIDIMessageEvent("midimessage", { data: new Uint8Array(bytes) });
+      Object.defineProperty(event, "timeStamp", { value: onset });
+      access.inputs.get(id)?.onmidimessage?.(event);
+    };
+    if (mappings) {
+      const assignments = Object.fromEntries(Object.entries(mappings).map(([note, instrument]) => [
+        JSON.stringify(["midi", JSON.stringify(["kit", 9, Number(note)])]), instrument,
+      ]));
+      localStorage.setItem("bata2.pad.assignments", JSON.stringify(assignments));
+    }
+    Object.defineProperty(navigator, "requestMIDIAccess", { value: async ({ sysex }) => {
+      if (sysex !== false) throw new Error("The app should request basic MIDI access");
+      window.midiCalls.requests++;
+      return access;
     } });
-  });
+  }, { startConnected, mappings });
 }
 
 test("guided practice counts in, keeps clicking, and can restart from the top after a pause", { timeout: 12000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true });
   try {
-    await installSerialFixture(page);
+    await installMidiFixture(page, { mappings: { 36: "kick" } });
     await page.addInitScript(() => {
-      localStorage.setItem("bata2.pad.assignments", JSON.stringify({ '["arduino","1"]': "kick" }));
       window.clicks = [];
       window.drums = [];
       const oscillatorStart = OscillatorNode.prototype.start;
@@ -247,8 +266,8 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
     });
     await page.goto(`${origin}/practice/always-on-the-run/`);
     await page.getByRole("button", { name: "Pad", exact: true }).tap();
-    await page.getByRole("button", { name: "Conectar Arduino" }).tap();
-    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Conectar MIDI" }).tap();
+    await page.getByText("MIDI conectado").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes de pad" }).tap();
     const play = page.getByRole("button", { name: "Reproducir", exact: true });
     const pause = page.getByRole("button", { name: "Pausar", exact: true });
@@ -300,47 +319,124 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
   }
 });
 
-test("serial assignments and calibration settings persist across practice routes", async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+test("top-right Pad settings and the same MIDI connection work across library, lesson and free mode", { timeout: 20000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   try {
-    await installSerialFixture(page);
-    await page.goto(`${origin}/practice/reading-f/`);
-    await page.getByRole("button", { name: "Pad", exact: true }).click();
-    await page.getByRole("button", { name: "Conectar Arduino" }).click();
-    await page.getByText("Pad conectado").waitFor();
+    await installMidiFixture(page, { startConnected: false });
+    await page.addInitScript(() => {
+      const { start } = OscillatorNode.prototype;
+      OscillatorNode.prototype.start = function (time) {
+        window.calibrationStart ??= { time, context: this.context };
+        return start.call(this, time);
+      };
+    });
+    await page.goto(origin);
+    const pad = page.getByRole("button", { name: "Pad", exact: true });
+    const close = page.getByRole("button", { name: "Cerrar ajustes de pad" });
+    assert.equal(await page.locator("header").getByRole("button", { name: "Pad", exact: true }).count(), 1);
+    await pad.click();
+    const triggerBounds = await pad.boundingBox();
+    const panelBounds = await page.getByRole("region", { name: "Pad", exact: true }).boundingBox();
+    assert.ok(panelBounds.y > triggerBounds.y + triggerBounds.height);
+    assert.ok(panelBounds.x >= 0 && panelBounds.x + panelBounds.width <= 390);
+    await page.getByRole("button", { name: "Conectar MIDI" }).click();
+    await page.getByText("Esperando una entrada MIDI…", { exact: true }).waitFor();
+    await page.evaluate(() => window.setMidiDevice("kit", true));
+    await page.getByText("MIDI conectado").waitFor();
     const instrument = page.getByRole("combobox", { name: "Instrumento para asignar" });
     assert.equal(await instrument.inputValue(), "snare");
     await page.getByRole("button", { name: "Asignar pad" }).click();
-    await page.evaluate(() => window.serialData("BATA,15,95\n7,700,1000\n"));
+    await page.evaluate(() => {
+      window.midiData([0x89, 38, 100]); // Note Off
+      window.midiData([0x99, 38, 0]); // Note On with zero velocity is also Note Off.
+      window.midiData([0xb9, 4, 63]); // Hi-hat pedal position
+      window.midiData([0xf8]); // Clock
+    });
+    assert.equal(await page.locator(".assignments li").count(), 0);
+    await page.getByRole("button", { name: "Cancelar asignación" }).waitFor();
+    await page.evaluate(() => window.midiData([0x99, 38, 96]));
     await page.locator(".assignments li").filter({ hasText: "Redoblante" }).waitFor();
+    await page.getByText(/Canal 10 · Nota 38 · Velocidad 96/).waitFor();
     await instrument.selectOption("kick");
     await page.getByRole("button", { name: "Asignar pad" }).click();
-    await page.evaluate(() => window.serialData("7,900,1200\n"));
+    await page.evaluate(() => window.midiData([0x99, 38, 100]));
     await page.locator(".assignments li").filter({ hasText: "Bombo" }).waitFor();
-    await page.getByRole("spinbutton", { name: /Corrección/ }).fill("24");
-    await page.evaluate(() => window.unplugPad());
-    await page.getByText("Se perdió la conexión con el pad.").waitFor();
-    await page.getByRole("button", { name: "Conectar Arduino" }).click();
-    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Probar con clics" }).click();
+    await page.waitForFunction(() => window.calibrationStart?.context.getOutputTimestamp().performanceTime > 0);
+    await page.evaluate(() => {
+      const { time, context } = window.calibrationStart;
+      const stamp = context.getOutputTimestamp();
+      for (let beat = 1; beat <= 7; beat++) {
+        const hitTime = time + beat * .75 + .024;
+        const delivery = stamp.performanceTime + (hitTime - stamp.contextTime) * 1000 + 50;
+        setTimeout(() => {
+          const current = context.getOutputTimestamp();
+          const onset = current.performanceTime + (hitTime - current.contextTime) * 1000;
+          window.midiData([0x99, 38, 100], onset);
+        }, delivery - performance.now());
+      }
+    });
+    const apply = page.getByRole("button", { name: "Aplicar" });
+    await apply.click();
+    const correction = page.getByRole("spinbutton", { name: /Corrección/ });
+    const savedCorrection = await correction.inputValue();
+    assert.ok(Math.abs(Number(savedCorrection) - 24) <= 15, `Estimated correction was ${savedCorrection} ms`);
+    await close.click();
+    await page.getByRole("link", { name: /Lectura I — F/ }).click();
+    await page.waitForURL("**/practice/reading-f/");
+    assert.equal(await page.locator("header").getByRole("button", { name: "Pad", exact: true }).count(), 1);
+    await pad.click();
+    await page.getByText("MIDI conectado").waitFor();
+    assert.equal(await correction.inputValue(), savedCorrection);
+    await close.click();
+    await page.getByRole("link", { name: "Volver a la biblioteca" }).click();
+    await page.getByRole("link", { name: "Modo libre" }).click();
+    await page.waitForURL("**/practice/free/");
+    await page.getByText("Listo para grabar").waitFor();
+    assert.deepEqual(await page.evaluate(() => window.midiCalls), { requests: 1, opens: 1, closes: 0 });
+
+    await pad.click();
+    assert.equal(await correction.inputValue(), savedCorrection);
+    assert.match(await page.locator(".assignments li").textContent(), /Drum Kit · Canal 10 · Nota 38.*Bombo/);
+    await page.evaluate(() => window.setMidiDevice("kit", false));
+    await page.getByText(/Se perdió la conexión MIDI/).waitFor();
+    await page.evaluate(() => {
+      window.setMidiDevice("kit", true);
+      window.setMidiDevice("other", true);
+    });
+    await page.getByText("Listo para grabar").waitFor();
+    await page.evaluate(() => window.setMidiDevice("kit", false));
+    await page.getByText("Other MIDI", { exact: true }).waitFor();
+    await page.getByText("MIDI conectado").waitFor();
+    assert.ok(await page.getByRole("button", { name: "Grabar", exact: true }).isDisabled());
+    await page.evaluate(() => window.setMidiDevice("kit", true));
+    await page.getByText("Listo para grabar").waitFor();
+    await close.click();
+    await page.getByRole("button", { name: "Grabar", exact: true }).tap();
+    await page.waitForFunction(() =>
+      Number(document.querySelector(".progress > div").style.getPropertyValue("--progress")) > .03);
+    await page.evaluate(() => window.midiData([0x99, 38, 100]));
+    await page.getByRole("img", { name: /Compás 1.*Bombo: 1 golpes/ }).waitFor();
+    await page.getByRole("button", { name: "Detener grabación" }).tap();
+    await page.getByText("Grabación detenida").waitFor();
+    await pad.click();
     await page.getByRole("button", { name: "Desconectar" }).click();
     await page.getByText("Sin conexión").waitFor();
-    await page.goto(`${origin}/practice/reading-j/`);
-    await page.getByRole("button", { name: "Pad", exact: true }).click();
-    assert.match(await page.locator(".assignments li").textContent(), /Pad 7.*Bombo/);
-    assert.equal(await page.getByRole("spinbutton", { name: /Corrección/ }).inputValue(), "24");
+    assert.equal(await page.evaluate(() => window.midiCalls.requests), 1);
+    await page.reload();
+    await pad.click();
+    await page.getByText("Sin conexión").waitFor();
+    assert.equal(await correction.inputValue(), savedCorrection);
   } finally {
     await page.close();
   }
 });
 
-test("Arduino hits color the live score and appear in the finished take", { timeout: 12000 }, async () => {
+test("MIDI hits color the live score and appear in the finished take", { timeout: 12000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
   try {
-    await installSerialFixture(page);
+    await installMidiFixture(page, { mappings: { 36: "kick", 38: "snare" } });
     await page.addInitScript(() => {
-      localStorage.setItem("bata2.pad.assignments", JSON.stringify({
-        '["arduino","1"]': "kick", '["arduino","2"]': "snare",
-      }));
       const { start } = AudioBufferSourceNode.prototype;
       AudioBufferSourceNode.prototype.start = function (time, ...args) {
         window.firstSound ??= { time, context: this.context };
@@ -349,18 +445,18 @@ test("Arduino hits color the live score and appear in the finished take", { time
     });
     await page.goto(`${origin}/practice/reading-a/`);
     await page.getByRole("button", { name: "Pad", exact: true }).click();
-    await page.getByRole("button", { name: "Conectar Arduino" }).click();
-    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Conectar MIDI" }).click();
+    await page.getByText("MIDI conectado").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
     await page.getByRole("button", { name: "Reproducir" }).click();
     await page.getByRole("button", { name: "Finalizar toma" }).waitFor();
     await page.waitForFunction(() => window.firstSound?.context.getOutputTimestamp().performanceTime > 0);
     await page.evaluate(() => {
       const { context, time } = window.firstSound;
-      for (const [id, seconds] of [[2, .75], [1, 1.05], [1, 1.435], [2, 2.32]]) {
+      for (const [note, seconds] of [[38, .75], [36, 1.05], [36, 1.435], [38, 2.32]]) {
         const stamp = context.getOutputTimestamp();
         const expected = stamp.performanceTime + (time + seconds - stamp.contextTime) * 1000;
-        setTimeout(() => window.serialData(`${id},760,${Math.floor(performance.now() - 15)}\n`),
+        setTimeout(() => window.midiData([0x99, note, 95], expected),
           expected + 15 - performance.now());
       }
     });
@@ -396,11 +492,8 @@ test("Arduino hits color the live score and appear in the finished take", { time
 test("free recording writes assigned pads onto the score and retains the take on stop", { timeout: 12000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
   try {
-    await installSerialFixture(page);
+    await installMidiFixture(page, { mappings: { 36: "kick", 38: "snare" } });
     await page.addInitScript(() => {
-      localStorage.setItem("bata2.pad.assignments", JSON.stringify({
-        '["arduino","1"]': "kick", '["arduino","2"]': "snare",
-      }));
       window.freeClicks = [];
       const { start } = OscillatorNode.prototype;
       OscillatorNode.prototype.start = function (time) {
@@ -414,8 +507,8 @@ test("free recording writes assigned pads onto the score and retains the take on
     const record = page.getByRole("button", { name: "Grabar", exact: true });
     assert.ok(await record.isDisabled());
     await page.getByRole("button", { name: "Pad", exact: true }).click();
-    await page.getByRole("button", { name: "Conectar Arduino" }).click();
-    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Conectar MIDI" }).click();
+    await page.getByText("MIDI conectado").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
     const tempo = page.getByRole("spinbutton", { name: "BPM" });
     await tempo.fill("240");
@@ -426,12 +519,11 @@ test("free recording writes assigned pads onto the score and retains the take on
     await page.waitForFunction(() => window.freeClicks[0]?.context.getOutputTimestamp().performanceTime > 0);
     await page.evaluate(() => {
       const { context, time } = window.freeClicks[0];
-      for (const [ids, seconds] of [[[1, 2], 1.27], [[1, 1], 2.25]]) {
+      for (const [notes, seconds] of [[[36, 38], 1.27], [[36, 36], 2.25]]) {
         const stamp = context.getOutputTimestamp();
         const expected = stamp.performanceTime + (time + seconds - stamp.contextTime) * 1000;
         setTimeout(() => {
-          const onset = Math.floor(performance.now() - 15);
-          window.serialData(ids.map(id => `${id},800,${onset}\n`).join(""));
+          for (const note of notes) window.midiData([0x99, note, 100], expected);
         }, expected + 15 - performance.now());
       }
     });
@@ -463,11 +555,8 @@ test("free recording engraves mixed rhythms and supports touch editing and undo 
   const errors = [];
   page.on("pageerror", error => errors.push(error));
   try {
-    await installSerialFixture(page);
+    await installMidiFixture(page, { mappings: { 36: "kick", 38: "snare", 42: "hihat" } });
     await page.addInitScript(() => {
-      localStorage.setItem("bata2.pad.assignments", JSON.stringify({
-        '["arduino","1"]': "kick", '["arduino","2"]': "snare", '["arduino","3"]': "hihat",
-      }));
       const { start } = OscillatorNode.prototype;
       OscillatorNode.prototype.start = function (time) {
         window.freeStart ??= { time, context: this.context };
@@ -476,8 +565,8 @@ test("free recording engraves mixed rhythms and supports touch editing and undo 
     });
     await page.goto(`${origin}/practice/free/`);
     await page.getByRole("button", { name: "Pad", exact: true }).tap();
-    await page.getByRole("button", { name: "Conectar Arduino" }).tap();
-    await page.getByText("Pad conectado").waitFor();
+    await page.getByRole("button", { name: "Conectar MIDI" }).tap();
+    await page.getByText("MIDI conectado").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes de pad" }).tap();
     const tempo = page.getByRole("spinbutton", { name: "BPM" });
     await tempo.fill("240");
@@ -496,18 +585,19 @@ test("free recording engraves mixed rhythms and supports touch editing and undo 
       const { context, time } = window.freeStart;
       const stamp = context.getOutputTimestamp();
       const attacks = [
-        [1, [1, 2, 3]], [1.125, [2]], [1.25, [2]], [1 + 1 / 3, [1]], [1.5, [2]],
-        [1.5 + 1 / 12, [2]], [1 + 2 / 3, [1, 2]], [1.75, [3]],
-        [2, [1]], [2 + 1 / 6, [1]], [2 + 1 / 3, [1]],
+        [1, [36, 38, 42]], [1.125, [38]], [1.25, [38]], [1 + 1 / 3, [36]], [1.5, [38]],
+        [1.5 + 1 / 12, [38]], [1 + 2 / 3, [36, 38]], [1.75, [42]],
+        [2, [36]], [2 + 1 / 6, [36]], [2 + 1 / 3, [36]],
       ];
-      for (const [seconds, ids] of attacks) {
+      for (const [seconds, notes] of attacks) {
         const onset = stamp.performanceTime + (time + seconds + .007 - stamp.contextTime) * 1000;
-        setTimeout(() => window.serialData(ids.map(id => `${id},800,${Math.floor(onset)}\n`).join("")),
-          onset + 15 - performance.now());
+        setTimeout(() => {
+          for (const note of notes) window.midiData([0x99, note, 100], onset);
+        }, onset + 15 - performance.now());
       }
       document.querySelector('[aria-label="Detener grabación"]').addEventListener("click", () => {
         const onset = Math.floor(performance.now() - 20);
-        setTimeout(() => window.serialData(`2,900,${onset}\n`), 32);
+        setTimeout(() => window.midiData([0x99, 38, 112], onset), 32);
       }, { once: true, capture: true });
     });
 

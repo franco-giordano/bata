@@ -1,4 +1,5 @@
-import { maxCorrectionMs } from "./pad-practice";
+import { audioTime, scheduleClick } from "./audio";
+import { maxCorrectionMs } from "./pad-session";
 
 export const calibrationBpm = 80;
 export const calibrationBeatMs = 60_000 / calibrationBpm;
@@ -36,5 +37,42 @@ export class Calibration {
       correction: Math.round(center),
       variation: Math.round(median(offsets.map(offset => Math.abs(offset - center)))),
     };
+  }
+}
+
+export class CalibrationAudio {
+  private readonly context = new AudioContext({ latencyHint: "interactive" });
+  private timer?: ReturnType<typeof setInterval>;
+  private disposed = false;
+
+  async play() {
+    const context = this.context;
+    await context.resume();
+    if (this.disposed) return;
+    const start = context.currentTime + .12;
+    const bus = context.createDynamicsCompressor();
+    bus.connect(context.destination);
+    const interval = calibrationBeatMs / 1000;
+    let beat = 0;
+    const schedule = () => {
+      while (start + beat * interval <= context.currentTime + .12) {
+        const time = start + beat * interval;
+        if (time >= context.currentTime - .01) scheduleClick(bus, time, beat % 4 === 0);
+        beat++;
+      }
+    };
+    this.timer = setInterval(schedule, 25);
+    schedule();
+    return start;
+  }
+
+  time(performanceMs: number) {
+    return audioTime(this.context, performanceMs);
+  }
+
+  dispose() {
+    this.disposed = true;
+    clearInterval(this.timer);
+    void this.context.close().catch(() => {});
   }
 }
