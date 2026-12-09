@@ -8,7 +8,7 @@ import { Player } from "../lib/player";
 import { PadPractice } from "../lib/pad-practice";
 import { emptyTotals } from "../lib/scoring";
 import type { Song } from "../lib/song";
-import { buildTake, liveMarks, type TakePass } from "../lib/take";
+import { buildTake, liveMarks, type Take } from "../lib/take";
 import { GradeTotals, LatestFeedback } from "./feedback";
 import { FreeReview } from "./free-review";
 import { Icon } from "./icon";
@@ -31,13 +31,14 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   const [bpm, setBpm] = useState(song.bpm);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [report, setReport] = useState<readonly TakePass[]>();
+  const [report, setReport] = useState<Take>();
   const [reportOpen, setReportOpen] = useState(false);
   const taking = useRef(false);
   const pad = useRef<PadPractice>(null);
   const scoreViewport = useRef<HTMLDivElement>(null);
   const scoreView = useRef<ScoreView>(null);
   const progress = useRef<HTMLDivElement>(null);
+  const reportHeading = useRef<HTMLHeadingElement>(null);
   const playButton = useRef<HTMLButtonElement>(null);
   const restorePlayFocus = useRef(false);
 
@@ -143,6 +144,10 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   }, [player, song, freeTake, session]);
 
   useEffect(() => {
+    if (reportOpen) reportHeading.current?.focus();
+  }, [reportOpen]);
+
+  useEffect(() => {
     if (!loading && restorePlayFocus.current) {
       restorePlayFocus.current = false;
       playButton.current?.focus();
@@ -227,12 +232,15 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         {reportOpen ? <button className="icon-button back" aria-label={t("practice.returnPractice")}
           onClick={() => setReportOpen(false)}><Icon name="back" /></button> :
           <Link className="icon-button back" href="/" aria-label={t("practice.back")}><Icon name="back" /></Link>}
-        <div className="practice-heading"><h1>{title}</h1>
-          <p className="mono">{reportOpen ? t("practice.review") :
-            <>{free
-              ? t.rich("bar.current", { bar, strong: chunks => <strong>{chunks}</strong> })
-              : t.rich("bar.progress", { bar, total: song.bars, strong: chunks => <strong>{chunks}</strong> })}
-              {countInBeat !== undefined && <span> · {t("practice.countIn", { beat: countInBeat, total: song.timeSignature[0] })}</span>}</>}</p>
+        <div className="practice-heading">
+          {reportOpen
+            ? <><h1 id="take-report-title" ref={reportHeading} tabIndex={-1}>{t("report.title")}</h1><p>{title}</p></>
+            : <><h1>{title}</h1><p className="mono">
+              {free
+                ? t.rich("bar.current", { bar, strong: chunks => <strong>{chunks}</strong> })
+                : t.rich("bar.progress", { bar, total: song.bars, strong: chunks => <strong>{chunks}</strong> })}
+              {countInBeat !== undefined && <span> · {t("practice.countIn", { beat: countInBeat, total: song.timeSignature[0] })}</span>}
+            </p></>}
         </div>
         <PadControls recording={free && taking.current} busy={loading || finishing} onCalibrate={() => {
           controller?.advance(performance.now());
@@ -242,7 +250,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
       </div>
       <div className="progress" aria-hidden="true"><div ref={progress} /></div>
     </header>
-    {reportOpen && report ? <TakeReport song={song} passes={report} /> :
+    {reportOpen && report ? <TakeReport song={song} take={report} /> :
       <div className="score-viewport" ref={scoreViewport}>
         <Score ref={scoreView} song={song} length={player.measureLength} marks={marks}
           transcription={freeMeasures} selectedMeasure={selectedMeasure}

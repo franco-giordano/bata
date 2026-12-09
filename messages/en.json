@@ -17,7 +17,6 @@
   "practice": {
     "back": "Back to library",
     "countIn": "Count-in {beat}/{total}",
-    "review": "Practice review",
     "padSheet": "Drum score",
     "scoreLoading": "Loading score…",
     "scoreError": "Could not draw the score.",
@@ -120,6 +119,7 @@
   },
   "score": {
     "silence": "Silence",
+    "reference": "Reference notes: {notes}",
     "fill": "Fill {fill}",
     "section": "{name} · {count, plural, one {# bar} other {# bars}}",
     "hits": "{instrument}: {count, plural, one {# hit} other {# hits}}"
@@ -152,11 +152,10 @@
     "64": "Sixty-fourth note"
   },
   "report": {
-    "title": "Take results",
+    "title": "Take Results",
     "empty": "There were no hits or scored notes in this take.",
     "exercise": "Exercise",
     "performed": "Your performance",
-    "barCount": "{count, plural, one {# bar played} other {# bars played}}",
     "pass": "Pass"
   },
   "sections": {

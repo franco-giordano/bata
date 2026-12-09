@@ -613,10 +613,10 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
   }
 });
 
-test("the two take scores stay aligned while scrolling on mobile and desktop", { timeout: 12000 }, async () => {
+test("take scores include gray reference instruments and scroll together on mobile and desktop", { timeout: 12000 }, async () => {
   const page = await browser.newPage({ locale: "en-US", viewport: { width: 390, height: 800 } });
   try {
-    await installMidiFixture(page, { mappings: { 38: "snare" } });
+    await installMidiFixture(page, { mappings: { 36: "kick", 38: "snare" } });
     await page.goto(`${siteUrl}practice/reading-f/`);
     await page.waitForFunction(() => document.querySelector(".pad-button [data-connected='true']"));
     assert.equal(await page.locator(".practice-header").getByText("4/4", { exact: true }).count(), 0);
@@ -624,8 +624,11 @@ test("the two take scores stay aligned while scrolling on mobile and desktop", {
     await bpm.fill("240");
     await bpm.press("Enter");
     await page.getByRole("button", { name: "Play", exact: true }).click();
+    const finish = page.getByRole("button", { name: "Finish take" });
+    await finish.waitFor();
+    await page.evaluate(() => window.midiData([0x99, 38, 95]));
     await page.locator('[data-measure="4"][data-active]').waitFor();
-    await page.getByRole("button", { name: "Finish take" }).click();
+    await finish.click();
     const report = page.locator(".take-report");
     await report.waitFor();
     assert.equal(await report.getByRole("combobox").count(), 0);
@@ -639,7 +642,17 @@ test("the two take scores stay aligned while scrolling on mobile and desktop", {
     assert.ok((await exercise.boundingBox()).y < (await performance.boundingBox()).y);
     const leftScore = await exercise.locator(".report-score").elementHandle();
     const rightScore = await performance.locator(".report-score").elementHandle();
-    const title = report.getByRole("heading", { name: "Take results" });
+    const title = page.getByRole("heading", { level: 1, name: "Take Results" });
+    assert.equal(await page.locator(".practice-heading p").textContent(), "Reading I — F");
+    assert.equal(await report.getByText(/bars played/).count(), 0);
+    for (const score of [exercise, performance]) {
+      await score.getByRole("img", { name: /Bar 1.*Reference notes: Hi-hat.*Kick/ }).waitFor();
+      const ink = await score.locator(".sheet-row").first().locator(".vf-notehead text").evaluateAll(
+        notes => notes.map(note => getComputedStyle(note).fill),
+      );
+      assert.ok(ink.includes("rgb(138, 133, 125)"));
+    }
+    assert.ok(await exercise.getByRole("img", { name: /Bar 1.*Snare.*Reference notes: Hi-hat.*Kick/ }).isVisible());
     const summaryTop = (await title.boundingBox()).y;
     assert.ok((await leftScore.boundingBox()).height > 250);
     assert.ok((await rightScore.boundingBox()).height > 250);

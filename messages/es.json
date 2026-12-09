@@ -17,7 +17,6 @@
   "practice": {
     "back": "Volver a la biblioteca",
     "countIn": "Cuenta previa {beat}/{total}",
-    "review": "Revisión de práctica",
     "padSheet": "Partitura de batería",
     "scoreLoading": "Cargando partitura…",
     "scoreError": "No se pudo dibujar la partitura.",
@@ -120,6 +119,7 @@
   },
   "score": {
     "silence": "Silencio",
+    "reference": "Notas de referencia: {notes}",
     "fill": "Fill {fill}",
     "section": "{name} · {count, plural, one {# compás} other {# compases}}",
     "hits": "{instrument}: {count, plural, one {# golpe} other {# golpes}}"
@@ -156,7 +156,6 @@
     "empty": "No hubo golpes ni notas evaluadas en esta toma.",
     "exercise": "Ejercicio",
     "performed": "Tu interpretación",
-    "barCount": "{count, plural, one {# compás recorrido} other {# compases recorridos}}",
     "pass": "Vuelta"
   },
   "sections": {

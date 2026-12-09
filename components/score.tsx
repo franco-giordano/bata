@@ -3,7 +3,7 @@ import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type R
 import type { EngravedMeasure, MeasureLayout, Position } from "../lib/engraving";
 import type { TranscribedBar } from "../lib/free-take";
 import { tickNumber } from "../lib/rhythm";
-import { groupMeasures, instruments, type MeasureHits, type Song } from "../lib/song";
+import { groupMeasures, instruments, type Instrument, type MeasureHits, type Song } from "../lib/song";
 import { noteMarkKey, type ScoreMark } from "../lib/take";
 
 type EngraveRow = typeof import("../lib/engraving").engraveRow;
@@ -28,10 +28,11 @@ function xAtTick(positions: readonly Position[], tick: number) {
 const noMarks: readonly ScoreMark[] = [];
 
 export const Score = memo(function Score({
-  song, length, ref, marks = noMarks, recorded, transcription, selectedMeasure, showFinal = true,
+  song, length, ref, marks = noMarks, recorded, transcription, selectedMeasure, showFinal = true, referenceInstruments,
 }: {
   song: Song; length: number; ref?: Ref<ScoreView>; marks?: readonly ScoreMark[];
   recorded?: readonly MeasureHits[]; transcription?: readonly TranscribedBar[]; selectedMeasure?: number; showFinal?: boolean;
+  referenceInstruments?: ReadonlySet<Instrument>;
 }) {
   const t = useTranslations("practice");
   const sheet = useRef<HTMLDivElement>(null);
@@ -105,11 +106,11 @@ export const Score = memo(function Score({
     {!engrave && !error && <p role="status">{t("scoreLoading")}</p>}
     {engrave && rows.map(measures => <ScoreRow key={measures[0].bar} song={song} measures={measures}
       engrave={engrave} length={length} width={Math.max(width, measures.at(-1)!.x + measures.at(-1)!.width + 1)} views={views} onError={setError}
-      marks={marksByBar} selectedMeasure={selectedMeasure} />)}
+      marks={marksByBar} selectedMeasure={selectedMeasure} referenceInstruments={referenceInstruments} />)}
   </div>;
 });
 
-const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, selectedMeasure }: {
+const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, selectedMeasure, referenceInstruments }: {
   measures: readonly MeasureLayout[];
   engrave: EngraveRow;
   song: Song;
@@ -119,6 +120,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   onError: (failed: boolean) => void;
   marks: ReadonlyMap<number, ScoreMark[]>;
   selectedMeasure?: number;
+  referenceInstruments?: ReadonlySet<Instrument>;
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -129,7 +131,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
     const element = host.current;
     if (!element) return;
     try {
-      const layout = engrave(element, measures, width, song, length);
+      const layout = engrave(element, measures, width, song, length, referenceInstruments);
       setEngraved(layout);
       for (const [index, { bar }] of measures.entries()) {
         const overlay = overlays.current[index];
@@ -143,7 +145,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
       element.replaceChildren();
       for (const { bar } of measures) delete views.current[bar];
     };
-  }, [engrave, length, measures, onError, song, views, width]);
+  }, [engrave, length, measures, onError, referenceInstruments, song, views, width]);
 
   useEffect(() => {
     for (const [index, measure] of engraved.entries()) {
@@ -165,10 +167,16 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
         count: sectionData.bars,
       });
       const fill = cue?.fill && t("score.fill", { fill: cue.fill });
-      const notes = instruments.filter(voice => hits[voice].length)
-        .map(voice => t("score.hits", { instrument: t(`instruments.${voice}`), count: hits[voice].length }));
+      const notes: string[] = [];
+      const referenceNotes: string[] = [];
+      for (const instrument of instruments) {
+        if (!hits[instrument].length) continue;
+        const labels = referenceInstruments?.has(instrument) ? referenceNotes : notes;
+        labels.push(t("score.hits", { instrument: t(`instruments.${instrument}`), count: hits[instrument].length }));
+      }
       const label = [t("bar.label", { bar: barNumber }), section, fill,
-        notes.length ? format.list(notes) : t("score.silence")].filter(Boolean).join(". ");
+        notes.length ? format.list(notes) : !referenceNotes.length && t("score.silence"),
+        referenceNotes.length && t("score.reference", { notes: format.list(referenceNotes) })].filter(Boolean).join(". ");
       return <div className="measure" key={bar} data-measure={barNumber} style={{ left: x, width }}
         ref={element => { overlays.current[index] = element; }}
         data-selected={selectedMeasure === barNumber || undefined}
@@ -194,6 +202,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   previous.onError === next.onError &&
   previous.marks === next.marks &&
   previous.selectedMeasure === next.selectedMeasure &&
+  previous.referenceInstruments === next.referenceInstruments &&
   previous.measures.length === next.measures.length &&
   previous.measures.every(({ bar, x, width, hits, final, transcription }, index) => {
     const measure = next.measures[index];

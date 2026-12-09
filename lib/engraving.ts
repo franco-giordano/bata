@@ -1,4 +1,4 @@
-import { Annotation, Barline, Beam, Formatter, Fraction, Renderer, Stave, StaveNote, Stem, Tuplet, Voice } from "vexflow/bravura";
+import { Annotation, Barline, Beam, Formatter, Fraction, Renderer, Stave, StaveNote, Stem, Tuplet, Voice, type Note } from "vexflow/bravura";
 import type { TranscribedBar } from "./free-take";
 import { freeBarTicks, freePpqn, tickNumber, type RhythmGroup } from "./rhythm";
 import { instruments, type Hit, type Instrument, type MeasureHits, type Song } from "./song";
@@ -32,6 +32,36 @@ export interface EngravedMeasure {
 
 const keys = { hihat: "g/5/x2", snare: "c/5", kick: "f/4" };
 const repeatLabels = { hihat: "HH", snare: "R", kick: "B" };
+const referenceStyle = { fillStyle: "#8a857d", strokeStyle: "#8a857d" };
+
+function styleReferenceNotes({ notes, beams, tuplets }: {
+  notes: EngravedNote[]; beams: Beam[]; tuplets: Tuplet[];
+}, referenceKeys: ReadonlySet<string>) {
+  const referenceNotes = new Set<Note>();
+  for (const { note } of notes) {
+    if (note.isRest()) continue;
+    const noteKeys = note.getKeys();
+    for (const [index, key] of noteKeys.entries()) {
+      if (referenceKeys.has(key)) note.setKeyStyle(index, referenceStyle);
+    }
+    if (noteKeys.every(key => referenceKeys.has(key))) {
+      referenceNotes.add(note);
+      note.setStemStyle(referenceStyle);
+      note.setFlagStyle(referenceStyle);
+    }
+  }
+
+  if (!referenceNotes.size) return;
+  const isReferenceOrRest = (note: Note) => note.isRest() || referenceNotes.has(note);
+  if (notes.every(({ note }) => isReferenceOrRest(note))) {
+    for (const { note } of notes) {
+      if (note.isRest()) note.setStyle(referenceStyle);
+    }
+  }
+  for (const group of [...beams, ...tuplets]) {
+    if (group.getNotes().every(isReferenceOrRest)) group.setStyle(referenceStyle);
+  }
+}
 
 function writeNote(hits: readonly Hit[], duration: number, lower: boolean, wholeRest = false, restLine?: number) {
   const noteKeys = [...new Set(hits.map(hit => keys[hit.instrument]))];
@@ -202,11 +232,13 @@ function writeTranscription(bar: TranscribedBar) {
   return parts.map(part => writeTranscribedPart(part, bar, parts.length === 1));
 }
 
-export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayout[], width: number, song: Song, length: number) {
+export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayout[], width: number, song: Song,
+  length: number, referenceInstruments?: ReadonlySet<Instrument>) {
   const renderer = new Renderer(host, Renderer.Backends.SVG).resize(width, measures[0].transcription ? 188 : staffHeight);
   const context = renderer.getContext();
   context.setFillStyle("#1a1917").setStrokeStyle("#1a1917");
   host.querySelector("svg")?.setAttribute("aria-hidden", "true");
+  const referenceKeys = referenceInstruments && new Set([...referenceInstruments].map(instrument => keys[instrument]));
 
   return measures.map(({ bar, x, width, hits, final, transcription }, index): EngravedMeasure => {
     const stave = new Stave(x, transcription ? 42 : 21, width, { clef: "percussion" }).setContext(context);
@@ -224,10 +256,12 @@ export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayou
     const voices = parts.map(({ voice }) => voice);
     const formatter = new Formatter().joinVoices(voices);
     formatter.formatToStave(voices, stave);
-    for (const { voice, beams, tuplets } of parts) {
+    for (const part of parts) {
+      const { voice, beams, tuplets } = part;
+      if (referenceKeys?.size) styleReferenceNotes(part, referenceKeys);
       voice.draw(context, stave);
-      for (const beam of beams) beam.setContext(context).draw();
-      for (const tuplet of tuplets) tuplet.setContext(context).draw();
+      for (const beam of beams) beam.setContext(context).drawWithStyle();
+      for (const tuplet of tuplets) tuplet.setContext(context).drawWithStyle();
     }
 
     const heads = new Map<string, SVGElement>();
