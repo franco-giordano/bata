@@ -155,7 +155,6 @@
   "report": {
     "title": "Take results",
     "empty": "There were no hits or scored notes in this take.",
-    "scoreToReview": "Score to review",
     "exercise": "Exercise",
     "performed": "Your performance",
     "barToReview": "Bar to review",

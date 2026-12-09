@@ -155,7 +155,6 @@
   "report": {
     "title": "Resultados de la toma",
     "empty": "No hubo golpes ni notas evaluadas en esta toma.",
-    "scoreToReview": "Partitura para revisar",
     "exercise": "Ejercicio",
     "performed": "Tu interpretación",
     "barToReview": "Compás para revisar",

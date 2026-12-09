@@ -108,7 +108,8 @@ test("search, filter, mobile navigation and direct desktop links in the export",
     await phone.getByRole("button", { name: "4/4 4" }).click();
     await phone.getByRole("searchbox").fill("lectúra j");
     await phone.getByText("1 resultado", { exact: true }).waitFor();
-    assert.equal(await phone.locator(".catalog li").count(), 1);
+    assert.equal(await phone.locator(".catalog:not(.free-catalog) li").count(), 1);
+    assert.ok(await phone.getByRole("link", { name: "Modo libre" }).isVisible());
     await phone.getByRole("searchbox").fill("sin coincidencias");
     await phone.getByText("No se encontraron ejercicios.").waitFor();
     await phone.getByRole("searchbox").fill("lectura f");
@@ -598,14 +599,58 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
     assert.equal(await report.locator("tbody tr").count(), 5);
     assert.match(await report.locator("tbody tr").filter({ hasText: "Temprano" }).textContent(), /-\d+ ms/);
     assert.match(await report.locator("tbody tr").filter({ hasText: "Tarde" }).textContent(), /\+\d+ ms/);
-    await report.getByRole("button", { name: "Tu interpretación" }).click();
-    await report.locator('.vf-notehead[data-grade="extra"]').waitFor({ state: "attached" });
-    assert.equal(await report.locator('.vf-notehead[data-grade="missed"]').count(), 0);
+    const exercise = report.getByRole("region", { name: "Ejercicio" });
+    const performance = report.getByRole("region", { name: "Tu interpretación" });
+    await exercise.locator('.vf-notehead[data-grade="missed"]').waitFor({ state: "attached" });
+    await performance.locator('.vf-notehead[data-grade="extra"]').waitFor({ state: "attached" });
+    assert.equal(await performance.locator('.vf-notehead[data-grade="missed"]').count(), 0);
     await report.getByRole("combobox", { name: "Compás para revisar" }).selectOption("-1");
-    assert.equal(await report.locator("[data-measure]").count(), 1);
+    assert.equal(await exercise.locator("[data-measure]").count(), 1);
+    assert.equal(await performance.locator("[data-measure]").count(), 1);
     await page.getByRole("button", { name: "Volver a la práctica" }).click();
     await page.getByRole("button", { name: "Ver resultados" }).click();
     await page.getByRole("heading", { name: "Resultados de la toma" }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test("the two take scores stay aligned while scrolling on mobile and desktop", { timeout: 12000 }, async () => {
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 390, height: 800 } });
+  try {
+    await installMidiFixture(page, { mappings: { 38: "snare" } });
+    await page.goto(`${siteUrl}practice/reading-f/`);
+    await page.waitForFunction(() => document.querySelector(".pad-button [data-connected='true']"));
+    const bpm = page.getByRole("spinbutton", { name: "BPM" });
+    await bpm.fill("240");
+    await bpm.press("Enter");
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await page.locator('[data-measure="4"][data-active]').waitFor();
+    await page.getByRole("button", { name: "Finish take" }).click();
+    const bar = page.getByRole("combobox", { name: "Bar to review" });
+    await bar.selectOption("-1");
+
+    const exercise = page.getByRole("region", { name: "Exercise" });
+    const performance = page.getByRole("region", { name: "Your performance" });
+    await exercise.locator("[data-measure='4']").waitFor({ state: "attached" });
+    await performance.locator("[data-measure='4']").waitFor({ state: "attached" });
+    assert.ok((await exercise.boundingBox()).y < (await performance.boundingBox()).y);
+    const leftScore = await exercise.locator(".report-score").elementHandle();
+    const rightScore = await performance.locator(".report-score").elementHandle();
+    await leftScore.evaluate(node => { node.scrollTop = 150; });
+    await page.waitForFunction(node => node.scrollTop === 150, rightScore);
+
+    await page.setViewportSize({ width: 1000, height: 800 });
+    const [left, right] = await Promise.all([exercise.boundingBox(), performance.boundingBox()]);
+    assert.equal(left.y, right.y);
+    assert.ok(left.x < right.x);
+    await rightScore.evaluate(node => { node.scrollTop = 50; });
+    await page.waitForFunction(node => node.scrollTop === 50, leftScore);
+    await bar.selectOption("2");
+    await exercise.locator("[data-measure='3']").waitFor();
+    await performance.locator("[data-measure='3']").waitFor();
+    assert.equal(await leftScore.evaluate(node => node.scrollTop), 0);
+    assert.equal(await rightScore.evaluate(node => node.scrollTop), 0);
   } finally {
     await page.close();
   }
@@ -627,7 +672,8 @@ test("free recording writes assigned pads onto the score and retains the take on
     await page.getByRole("link", { name: "Modo libre" }).click();
     await page.waitForURL("**/practice/free/");
     const record = page.getByRole("button", { name: "Grabar", exact: true });
-    assert.ok(await record.isDisabled());
+    await page.getByText("Listo para grabar").waitFor();
+    assert.ok(await record.isEnabled());
     await page.getByRole("button", { name: "MIDI", exact: true }).click();
     await page.getByText("MIDI conectado").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).click();

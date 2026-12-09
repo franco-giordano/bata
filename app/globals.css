@@ -230,19 +230,28 @@ a { color: inherit; text-decoration: none; }
 .report-heading h2 { font-size: 24px; letter-spacing: -.4px; }
 .report-heading h2:focus { outline: none; }
 .report-heading p, .report-heading label { color: var(--muted); font-size: 13px; }
-.report-heading select, .report-tools select, .report-tabs button {
+.report-heading select, .report-tools select {
   border: 1px solid var(--line); background: var(--paper); border-radius: 4px; min-height: 34px; padding: 4px 8px; font-size: 13px;
 }
 .report-heading select { margin-left: 4px; }
 .take-report .totals { gap: 4px; }
 .take-report .totals > div { padding: 7px 1px; }
 .take-report .totals dd { font-size: 16px; }
-.report-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 18px; }
-.report-tabs { display: flex; gap: 4px; }
-.report-tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.report-tools { margin: 18px 0 10px; }
+.report-scores { display: grid; gap: 10px; }
+.report-pane { min-width: 0; border: 1px solid var(--line); border-radius: 4px; }
+.report-pane h3 { padding: 6px 9px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 14px; }
+.report-score {
+  max-height: 158px; overflow: auto; overflow-anchor: none; scrollbar-gutter: stable; padding: 3px 8px 5px;
+}
+.report-score:focus-visible { outline-offset: -2px; }
+.take-report .sheet { width: 100%; padding: 0; }
+@media (min-width: 700px) {
+  .report-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-score { max-height: 308px; }
+}
 .report-note, .report-empty { color: var(--muted); font-size: 13px; margin-top: 10px; }
-.take-report .sheet { width: 100%; padding-block: 10px 6px; }
-.report-detail { margin-top: 8px; }
+.report-detail { margin-top: 18px; }
 .report-detail h3 { font-size: 16px; margin-bottom: 6px; }
 .report-detail table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
 .report-detail th, .report-detail td { border-bottom: 1px solid var(--line); padding: 7px 4px; }

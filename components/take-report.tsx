@@ -10,14 +10,19 @@ function firstReviewBar(pass: TakePass) {
   return Math.max(0, bar);
 }
 
+function syncScroll(source: HTMLDivElement, other: HTMLDivElement | null) {
+  if (other && other.scrollTop !== source.scrollTop) other.scrollTop = source.scrollTop;
+}
+
 export function TakeReport({ song, passes }: { song: Song; passes: readonly TakePass[] }) {
   const t = useTranslations();
   const format = useFormatter();
   const [passIndex, setPassIndex] = useState(passes.length - 1);
   const pass = passes[passIndex];
   const [bar, setBar] = useState(() => firstReviewBar(pass));
-  const [performed, setPerformed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const exercisePane = useRef<HTMLDivElement>(null);
+  const performedPane = useRef<HTMLDivElement>(null);
   const length = measureTicks(song.ppqn, song.timeSignature);
   const count = pass.bars.length;
   const chosenBar = pass.bars[bar];
@@ -26,36 +31,47 @@ export function TakeReport({ song, passes }: { song: Song; passes: readonly Take
   const hasResults = Object.values(pass.totals).some(Boolean);
 
   useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => {
+    if (exercisePane.current) exercisePane.current.scrollTop = 0;
+    if (performedPane.current) performedPane.current.scrollTop = 0;
+  }, [bar, passIndex]);
 
-  const { sheet, marks } = useMemo(() => {
+  const { exercise, performance, exerciseMarks, performanceMarks } = useMemo(() => {
     const events = (bar < 0 ? pass.bars : [pass.bars[bar]]).flatMap(item => item.events);
-    const marks: ScoreMark[] = [];
+    const exerciseMarks: ScoreMark[] = [];
+    const performanceMarks: ScoreMark[] = [];
     const played: Hit[] = [];
     const written = new Set(events.flatMap(({ feedback, writtenTick }) =>
       writtenTick !== undefined && feedback.grade !== "extra" ? [noteMarkKey(writtenTick, feedback.instrument)] : []));
     for (const { feedback, tick, writtenTick } of events) {
-      const position = performed ? writtenTick : tick;
-      if (position === undefined) continue;
-      const key = noteMarkKey(position, feedback.instrument);
-      const floating = feedback.grade === "extra" && (!performed || written.has(key));
-      marks.push({
-        tick: position - offset,
+      if (feedback.grade !== "extra") {
+        exerciseMarks.push({ tick: tick - offset, instrument: feedback.instrument, grade: feedback.grade });
+      }
+      if (writtenTick === undefined || !feedback.played) continue;
+      const key = noteMarkKey(writtenTick, feedback.instrument);
+      const floating = feedback.grade === "extra" && written.has(key);
+      performanceMarks.push({
+        tick: writtenTick - offset,
         instrument: feedback.instrument,
         grade: feedback.grade,
         floating,
       });
-      if (performed && feedback.played && !floating) {
+      if (!floating) {
         written.add(key);
-        played.push({ tick: position - offset, instrument: feedback.instrument, velocity: feedback.played.velocity });
+        played.push({ tick: writtenTick - offset, instrument: feedback.instrument, velocity: feedback.played.velocity });
       }
     }
 
-    const hits = performed ? played.sort((a, b) => a.tick - b.tick) : song.hits
+    const expected = song.hits
       .filter(hit => hit.tick >= offset && hit.tick < offset + bars * length)
       .map(hit => ({ ...hit, tick: hit.tick - offset }));
-    const sheet = { ...song, bars, hits };
-    return { sheet, marks };
-  }, [bar, bars, length, offset, pass.bars, performed, song]);
+    return {
+      exercise: { ...song, bars, hits: expected },
+      performance: { ...song, bars, hits: played.sort((a, b) => a.tick - b.tick) },
+      exerciseMarks, performanceMarks,
+    };
+  }, [bar, bars, length, offset, pass.bars, song]);
+  const scrolling = bar < 0 && count > 1;
 
   return <article className="take-report" aria-labelledby="take-report-title">
     <header className="report-heading">
@@ -72,10 +88,6 @@ export function TakeReport({ song, passes }: { song: Song; passes: readonly Take
     <GradeTotals totals={pass.totals} />
     {!hasResults && <p className="report-empty">{t("report.empty")}</p>}
     <div className="report-tools">
-      <div className="report-tabs" role="group" aria-label={t("report.scoreToReview")}>
-        <button aria-pressed={!performed} onClick={() => setPerformed(false)}>{t("report.exercise")}</button>
-        <button aria-pressed={performed} onClick={() => setPerformed(true)}>{t("report.performed")}</button>
-      </div>
       <select aria-label={t("report.barToReview")} value={bar} onChange={event => setBar(Number(event.target.value))}>
         <option value={-1}>{t("report.allBars")}</option>
         {pass.bars.map((item, index) => {
@@ -84,8 +96,23 @@ export function TakeReport({ song, passes }: { song: Song; passes: readonly Take
         })}
       </select>
     </div>
-    {performed && <p className="report-note">{t("report.notation")}</p>}
-    <Score song={sheet} length={length} marks={marks} barOffset={Math.max(0, bar)} />
+    <div className="report-scores">
+      <section className="report-pane" aria-labelledby="report-exercise">
+        <h3 id="report-exercise">{t("report.exercise")}</h3>
+        <div className="report-score" ref={exercisePane} tabIndex={scrolling ? 0 : undefined}
+          role="group" aria-labelledby="report-exercise" onScroll={event => syncScroll(event.currentTarget, performedPane.current)}>
+          <Score song={exercise} length={length} marks={exerciseMarks} barOffset={Math.max(0, bar)} />
+        </div>
+      </section>
+      <section className="report-pane" aria-labelledby="report-performed">
+        <h3 id="report-performed">{t("report.performed")}</h3>
+        <div className="report-score" ref={performedPane} tabIndex={scrolling ? 0 : undefined}
+          role="group" aria-labelledby="report-performed" onScroll={event => syncScroll(event.currentTarget, exercisePane.current)}>
+          <Score song={performance} length={length} marks={performanceMarks} barOffset={Math.max(0, bar)} />
+        </div>
+      </section>
+    </div>
+    <p className="report-note">{t("report.notation")}</p>
     {chosenBar && <section className="report-detail" aria-label={t("report.detail", { bar: bar + 1 })}>
       <h3>{t("report.detail", { bar: bar + 1 })}</h3>
       {chosenBar.events.length ? <table>
