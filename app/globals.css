@@ -165,8 +165,13 @@ a { color: inherit; text-decoration: none; }
 .correction { display: flex; align-items: center; gap: 5px; color: var(--muted); }
 .correction input { width: 56px; color: var(--ink); padding: 3px 4px; }
 .assignments { padding: 0; margin: 5px 0 0; list-style: none; }
-.assignments li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 2px; }
-.assignments li span { font-weight: 600; }
+.assignments li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 8px; padding: 4px 0;
+}
+.assignments strong { font-weight: 650; }
+.assignments span { color: var(--muted); font-size: 11px; }
+.midi-devices { list-style: none; padding: 0; margin: 5px 0 0; }
+.midi-device { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detected { color: var(--muted); font-size: 11px; }
 .totals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
 .totals > div { min-width: 0; text-align: center; padding: 4px 1px; background: var(--soft); }

@@ -92,8 +92,8 @@
     "calibrationInstructions": "Seguí al menos 8 clics. Dejá de tocar para terminar. Golpes: {count}.",
     "apply": "Aplicar",
     "midiInput": "Entrada MIDI",
-    "control": "{device} · Canal {channel, number} · Nota {note, number}",
-    "lastHit": "{control} · Velocidad {velocity, number}",
+    "control": "Canal {channel, number} · Nota {note, number}",
+    "lastHit": "Último golpe · {control} · Vel {velocity, number}",
     "calibrationResult": "{correction, number} ms · Variación {variation, number} ms"
   },
   "review": {

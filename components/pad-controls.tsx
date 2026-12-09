@@ -11,6 +11,11 @@ import { usePadSession } from "./pad-provider";
 
 type CalibrationRun = { audio: CalibrationAudio; model: Calibration; frame?: number };
 
+function shortDeviceName(name: string) {
+  const [client, port] = name.replace(/\s+\d+:\d+$/, "").split(/:(.+)/);
+  return port?.trim().startsWith(client.trim()) ? port.trim() : name;
+}
+
 export function PadControls({ recording = false, busy = false, onCalibrate }: {
   recording?: boolean;
   busy?: boolean;
@@ -103,20 +108,23 @@ export function PadControls({ recording = false, busy = false, onCalibrate }: {
     }
   }
 
-  const devices = open ? input?.devices ?? [] : [];
-  function controlLabel(control: Control) {
+  const devices = open ? (input?.devices ?? []).map(device => ({
+    ...device,
+    label: shortDeviceName(device.name) || t("pad.midiInput"),
+  })) : [];
+  function controlDetails(control: Control) {
     const parts = midiControlParts(control);
     const device = parts && devices.find(({ id }) => id === parts.deviceId);
-    if (parts && device) return t("pad.control", { device: device.name || t("pad.midiInput"), channel: parts.channel + 1, note: parts.note });
+    if (parts && device) return { device, label: t("pad.control", { channel: parts.channel + 1, note: parts.note }) };
   }
 
   const assignments = open ? Object.entries(session?.assignments ?? {}).flatMap(([key, instrument]) => {
     const control = controlFromKey(key);
-    const label = control && controlLabel(control);
-    return label ? [{ key, label, instrument }] : [];
+    const details = control && controlDetails(control);
+    return details ? [{ key, ...details, instrument }] : [];
   }) : [];
   const lastHit = session?.lastHit;
-  const lastHitLabel = lastHit && controlLabel(lastHit.control);
+  const lastHitDetails = lastHit && controlDetails(lastHit.control);
   const calibrating = session?.calibrating;
   const learning = session?.learning;
 
@@ -141,7 +149,9 @@ export function PadControls({ recording = false, busy = false, onCalibrate }: {
             {input?.enabled ? t("pad.disconnect") : t("pad.connect")}
           </button>}
         </div>
-        {devices.length > 0 && <p className="detected">{devices.map(({ name }) => name || t("pad.midiInput")).join(" · ")}</p>}
+        {devices.length > 0 && <ul className="detected midi-devices">
+          {devices.map(device => <li key={device.id} className="midi-device" title={device.name}>{device.label}</li>)}
+        </ul>}
       </div>
       <div className="panel-section">
         <h3>{t("pad.assignment")}</h3>
@@ -157,9 +167,15 @@ export function PadControls({ recording = false, busy = false, onCalibrate }: {
         </div>
         {learning && <p role="status">{t("pad.hitToAssign", { instrument: t(`instruments.${learning}`) })}</p>}
         {assignments.length > 0 && <ul className="assignments">
-          {assignments.map(({ key, label, instrument }) => <li key={key}>{label} <span>{t(`instruments.${instrument}`)}</span></li>)}
+          {assignments.map(({ key, label, device, instrument }) => <li key={key}>
+            <strong>{t(`instruments.${instrument}`)}</strong>
+            <span className="midi-device" title={device.name}>{device.label}</span>
+            <span>{label}</span>
+          </li>)}
         </ul>}
-        {lastHit && lastHitLabel && <p className="detected mono">{t("pad.lastHit", { control: lastHitLabel, velocity: lastHit.velocity })}</p>}
+        {lastHit && lastHitDetails && <p className="detected" title={lastHitDetails.device.name}>
+          {t("pad.lastHit", { control: lastHitDetails.label, velocity: lastHit.velocity })}
+        </p>}
       </div>
       <div className="panel-section">
         <h3>{t("pad.calibration")}</h3>

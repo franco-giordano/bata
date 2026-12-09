@@ -473,7 +473,7 @@ test("top-right Pad settings and the same MIDI connection work across library, l
     await page.getByRole("button", { name: "Cancelar asignación" }).waitFor();
     await page.evaluate(() => window.midiData([0x99, 38, 96]));
     await page.locator(".assignments li").filter({ hasText: "Redoblante" }).waitFor();
-    await page.getByText(/Canal 10 · Nota 38 · Velocidad 96/).waitFor();
+    await page.getByText(/Canal 10 · Nota 38 · Vel 96/).waitFor();
     await instrument.selectOption("kick");
     await page.getByRole("button", { name: "Asignar pad" }).click();
     await page.evaluate(() => window.midiData([0x99, 38, 100]));
