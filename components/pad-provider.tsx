@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { browserInput, type MidiInput } from "../lib/midi";
-import { PadSession, assignmentStorageKey, correctionStorageKey, isCorrection, isInstrument, readSettings } from "../lib/pad-session";
+import { browserInput, type MidiInput } from "../lib/devices/midi";
+import { PadSession, assignmentStorageKey, correctionStorageKey, isCorrection, isInstrument, readSettings } from "../lib/devices/pad-session";
 
 const PadContext = createContext<PadSession<MidiInput> | undefined>(undefined);
 const browserSettings = { getItem: (key: string) => localStorage.getItem(key) };

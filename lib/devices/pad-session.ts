@@ -1,5 +1,5 @@
 import { controlKey, type InputHit, type PadInput } from "./input";
-import { instruments, type Instrument } from "./song";
+import { instruments, type Instrument } from "../music/song";
 
 export type Assignments = Record<string, Instrument>;
 

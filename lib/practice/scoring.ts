@@ -1,4 +1,4 @@
-import type { Instrument } from "./song";
+import type { Instrument } from "../music/song";
 
 export const hitWindow = 0.110;
 const onTimeWindow = 0.035;

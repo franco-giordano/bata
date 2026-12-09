@@ -1,5 +1,5 @@
 import { fillsPractice } from "./fills-practice";
-import { instruments, measureTicks, validateSong, type Song } from "./song";
+import { instruments, measureTicks, validateSong, type Song } from "../music/song";
 
 // Step positions are transcribed from ../bata/src/model.ts, Lectura I.
 const readingI = [

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Practice } from "../../../components/practice";
-import { catalog } from "../../../lib/catalog";
+import { catalog } from "../../../lib/catalog/catalog";
 
 type Props = { params: Promise<{ id: string }> };
 

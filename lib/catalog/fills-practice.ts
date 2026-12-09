@@ -1,4 +1,4 @@
-import { measureTicks, validateSong, type Hit, type MeasureCue, type Song } from "./song";
+import { measureTicks, validateSong, type Hit, type MeasureCue, type Song } from "../music/song";
 
 // Lectura II from Bata 1. Each cell has four subdivisions, played on the snare.
 const cells = {

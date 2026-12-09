@@ -1,8 +1,8 @@
 import { Annotation, Barline, Beam, Formatter, Fraction, Renderer, Stave, StaveNote, Stem, Tuplet, Voice, type Note } from "vexflow/bravura";
-import type { TranscribedBar } from "./free-take";
-import { freeBarTicks, freePpqn, tickNumber, type RhythmGroup } from "./rhythm";
-import { instruments, type Hit, type Instrument, type MeasureHits, type Song } from "./song";
-import { noteMarkKey } from "./take";
+import type { TranscribedBar } from "../practice/free-take";
+import { freeBarTicks, freePpqn, tickNumber, type RhythmGroup } from "../music/rhythm";
+import { instruments, type Hit, type Instrument, type MeasureHits, type Song } from "../music/song";
+import { noteMarkKey } from "../practice/take";
 
 const staffHeight = 150;
 

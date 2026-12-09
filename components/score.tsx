@@ -1,12 +1,12 @@
 import { useFormatter, useTranslations } from "use-intl";
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import type { EngravedMeasure, MeasureLayout, Position } from "../lib/engraving";
-import type { TranscribedBar } from "../lib/free-take";
-import { tickNumber } from "../lib/rhythm";
-import { groupMeasures, instruments, type BarRange, type Instrument, type MeasureHits, type Song } from "../lib/song";
-import { noteMarkKey, type ScoreMark } from "../lib/take";
+import type { EngravedMeasure, MeasureLayout, Position } from "../lib/notation/engraving";
+import type { TranscribedBar } from "../lib/practice/free-take";
+import { tickNumber } from "../lib/music/rhythm";
+import { groupMeasures, instruments, type BarRange, type Instrument, type MeasureHits, type Song } from "../lib/music/song";
+import { noteMarkKey, type ScoreMark } from "../lib/practice/take";
 
-type EngraveRow = typeof import("../lib/engraving").engraveRow;
+type EngraveRow = typeof import("../lib/notation/engraving").engraveRow;
 
 interface MeasureView {
   element: HTMLDivElement;
@@ -82,7 +82,7 @@ export const Score = memo(function Score({
     const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
     if (sheet.current) observer.observe(sheet.current);
     let live = true;
-    void import("../lib/engraving").then(async ({ engraveRow }) => {
+    void import("../lib/notation/engraving").then(async ({ engraveRow }) => {
       await document.fonts.ready;
       if (live) setEngrave(() => engraveRow);
     }).catch(() => { if (live) setError(true); });

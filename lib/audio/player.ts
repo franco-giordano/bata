@@ -1,7 +1,7 @@
 import { audioTime, scheduleClick } from "./audio";
 import { ticksToSeconds, TransportClock } from "./clock";
-import { hitWindow, type SongPosition, type Target } from "./scoring";
-import { instruments, measureTicks, songTicks, type BarRange, type Instrument, type Song } from "./song";
+import { hitWindow, type SongPosition, type Target } from "../practice/scoring";
+import { instruments, measureTicks, songTicks, type BarRange, type Instrument, type Song } from "../music/song";
 
 const lookahead = 0.4;
 const clockEpsilon = 0.0000001;

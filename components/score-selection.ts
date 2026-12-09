@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
-import type { BarRange } from "../lib/song";
+import type { BarRange } from "../lib/music/song";
 
 const holdDelay = 350;
 const moveThreshold = 8;

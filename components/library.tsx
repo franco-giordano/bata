@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "./icon";
 import { PadControls } from "./pad-controls";
-import type { Song } from "../lib/song";
+import type { Song } from "../lib/music/song";
 import { useTranslations } from "use-intl";
 import { LanguageSelect } from "./language-provider";
 

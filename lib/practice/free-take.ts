@@ -1,8 +1,8 @@
-import type { InputHit } from "./input";
+import type { InputHit } from "../devices/input";
 import { automatic, editGrid, freeBarTicks, freePpqn, interpretVoice, setSlot, splitAtBoundary, tickNumber,
-  type Reading, type ScoreTick, type TimedStrike, type WrittenVoices } from "./rhythm";
+  type Reading, type ScoreTick, type TimedStrike, type WrittenVoices } from "../music/rhythm";
 import type { SongPosition } from "./scoring";
-import { instruments, type Instrument, type MeasureHits, type Song } from "./song";
+import { instruments, type Instrument, type MeasureHits, type Song } from "../music/song";
 
 export const freeSong: Song = {
   id: "free", title: "Modo libre", bpm: 80, ppqn: freePpqn, timeSignature: [4, 4], bars: 1, hits: [],

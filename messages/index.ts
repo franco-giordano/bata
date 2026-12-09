@@ -1,5 +1,5 @@
-import en from "../messages/en.json";
-import es from "../messages/es.json";
+import en from "./en.json";
+import es from "./es.json";
 
 export const messages = { en, es } as const;
 export type Locale = keyof typeof messages;

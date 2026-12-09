@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useTranslations } from "use-intl";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { FreeTake, type EmptyBars } from "../lib/free-take";
-import { Player } from "../lib/player";
-import { PadPractice } from "../lib/pad-practice";
-import { emptyTotals } from "../lib/scoring";
-import type { BarRange, Song } from "../lib/song";
-import { buildTake, liveMarks, type Take } from "../lib/take";
+import { FreeTake, type EmptyBars } from "../lib/practice/free-take";
+import { Player } from "../lib/audio/player";
+import { PadPractice } from "../lib/practice/pad-practice";
+import { emptyTotals } from "../lib/practice/scoring";
+import type { BarRange, Song } from "../lib/music/song";
+import { buildTake, liveMarks, type Take } from "../lib/practice/take";
 import { GradeTotals, LatestFeedback } from "./feedback";
 import { FreeReview } from "./free-review";
 import { Icon } from "./icon";

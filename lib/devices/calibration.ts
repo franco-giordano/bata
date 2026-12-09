@@ -1,4 +1,4 @@
-import { audioTime, scheduleClick } from "./audio";
+import { audioTime, scheduleClick } from "../audio/audio";
 import { maxCorrectionMs } from "./pad-session";
 
 export const calibrationBpm = 80;

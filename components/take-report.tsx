@@ -1,7 +1,7 @@
 import { useTranslations } from "use-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { instruments, measureTicks, type Hit, type Song } from "../lib/song";
-import { noteMarkKey, type ScoreMark, type Take } from "../lib/take";
+import { instruments, measureTicks, type Hit, type Song } from "../lib/music/song";
+import { noteMarkKey, type ScoreMark, type Take } from "../lib/practice/take";
 import { GradeTotals } from "./feedback";
 import { Score } from "./score";
 
