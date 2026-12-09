@@ -29,7 +29,6 @@
     "tempo": "Tempo",
     "restart": "Reiniciar",
     "jumpToBar": "Ir al compás {bar, number}",
-    "focusHelp": "Arrastrá sobre los compases para enfocarlos. En pantallas táctiles, mantené presionado y arrastrá.",
     "focusKeyboard": "Presioná Mayús+Enter para enfocar desde el cursor hasta este compás.",
     "focusBar": "Enfoque: compás {bar, number}",
     "focusBars": "Enfoque: compases {first, number}–{last, number}",

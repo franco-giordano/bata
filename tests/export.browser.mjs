@@ -653,6 +653,7 @@ test("touching a bar seeks, holding and dragging focuses, and a quick swipe scro
     const bar3 = score.getByRole("button", { name: "Go to bar 3", exact: true });
     await bar3.tap();
     await score.locator('[data-measure="3"][data-active]').waitFor();
+    assert.equal(await page.locator(".practice-focus").count(), 0);
     const from = await bar3.boundingBox();
     const x = Math.round(from.x + from.width / 2);
     const y = Math.round(from.y + from.height / 2);
@@ -681,7 +682,7 @@ test("touching a bar seeks, holding and dragging focuses, and a quick swipe scro
     });
     assert.ok(await page.getByText("Focus: bars 2–3", { exact: true }).isVisible());
     await page.getByRole("button", { name: "Clear focus" }).tap();
-    await page.getByText(/Drag across bars to focus/).waitFor();
+    await page.locator(".practice-focus").waitFor({ state: "hidden" });
     await score.locator('[data-measure="1"][data-active]').waitFor();
     assert.equal(await score.locator("[data-focused-bar]").count(), 0);
   } finally {

@@ -287,13 +287,12 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     </header>
     {reportOpen && report ? <TakeReport song={song} take={report} /> :
       <div className="practice-score">
-        {!free && <div className="practice-focus practice-width">
-          <p role="status">{focus ? focus.first === focus.last
+        {!free && <span className="visually-hidden" id="practice-focus-help">{t("practice.focusKeyboard")}</span>}
+        {focus && <div className="practice-focus practice-width">
+          <p role="status">{focus.first === focus.last
             ? t("practice.focusBar", { bar: focus.first + 1 })
-            : t("practice.focusBars", { first: focus.first + 1, last: focus.last + 1 })
-            : t("practice.focusHelp")}</p>
-          <span className="visually-hidden" id="practice-focus-help">{t("practice.focusKeyboard")}</span>
-          {focus && <button className="small-button" disabled={scoreBusy} onClick={() => seek(0)}>{t("practice.clearFocus")}</button>}
+            : t("practice.focusBars", { first: focus.first + 1, last: focus.last + 1 })}</p>
+          <button className="small-button" disabled={scoreBusy} onClick={() => seek(0)}>{t("practice.clearFocus")}</button>
         </div>}
         <div className={free ? "score-viewport" : "score-viewport interactive-score"} ref={scoreViewport} {...handlers}
           onContextMenu={event => { if (gesture.current?.touch) event.preventDefault(); }}>

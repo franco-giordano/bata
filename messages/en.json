@@ -29,7 +29,6 @@
     "tempo": "Tempo",
     "restart": "Restart",
     "jumpToBar": "Go to bar {bar, number}",
-    "focusHelp": "Drag across bars to focus. On touch, hold and drag.",
     "focusKeyboard": "Press Shift+Enter to focus from the cursor to this bar.",
     "focusBar": "Focus: bar {bar, number}",
     "focusBars": "Focus: bars {first, number}–{last, number}",
