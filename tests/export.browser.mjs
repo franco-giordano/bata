@@ -11,7 +11,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const mime = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".woff2": "font/woff2", ".wav": "audio/wav", ".txt": "text/plain",
-  ".png": "image/png", ".webmanifest": "application/manifest+json",
+  ".png": "image/png", ".ico": "image/vnd.microsoft.icon", ".webmanifest": "application/manifest+json",
 };
 let serveLegacyBata = false;
 let homeRequests = 0;
@@ -148,6 +148,9 @@ test("a first visit installs an offline-capable PWA", async () => {
   try {
     const page = await context.newPage();
     await page.goto(siteUrl);
+    const faviconUrl = `${siteUrl}favicon.ico`;
+    assert.equal(await page.locator('head link[rel="icon"]').evaluate(link => link.href), faviconUrl);
+    assert.ok((await context.request.get(faviconUrl)).ok());
     await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
     const cdp = await context.newCDPSession(page);
     const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");

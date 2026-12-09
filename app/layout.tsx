@@ -11,7 +11,10 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const metadata: Metadata = {
   manifest: `${basePath}/manifest.webmanifest`,
-  icons: { apple: `${basePath}/assets/icons/bata-mark-180.png` },
+  icons: {
+    icon: `${basePath}/favicon.ico`,
+    apple: `${basePath}/assets/icons/bata-mark-180.png`,
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#f5f4ef" };
