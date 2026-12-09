@@ -28,9 +28,9 @@ function xAtTick(positions: readonly Position[], tick: number) {
 const noMarks: readonly ScoreMark[] = [];
 
 export const Score = memo(function Score({
-  song, length, ref, marks = noMarks, barOffset = 0, recorded, transcription, selectedMeasure, showFinal = true,
+  song, length, ref, marks = noMarks, recorded, transcription, selectedMeasure, showFinal = true,
 }: {
-  song: Song; length: number; ref?: Ref<ScoreView>; marks?: readonly ScoreMark[]; barOffset?: number;
+  song: Song; length: number; ref?: Ref<ScoreView>; marks?: readonly ScoreMark[];
   recorded?: readonly MeasureHits[]; transcription?: readonly TranscribedBar[]; selectedMeasure?: number; showFinal?: boolean;
 }) {
   const t = useTranslations("practice");
@@ -105,11 +105,11 @@ export const Score = memo(function Score({
     {!engrave && !error && <p role="status">{t("scoreLoading")}</p>}
     {engrave && rows.map(measures => <ScoreRow key={measures[0].bar} song={song} measures={measures}
       engrave={engrave} length={length} width={Math.max(width, measures.at(-1)!.x + measures.at(-1)!.width + 1)} views={views} onError={setError}
-      marks={marksByBar} barOffset={barOffset} selectedMeasure={selectedMeasure} />)}
+      marks={marksByBar} selectedMeasure={selectedMeasure} />)}
   </div>;
 });
 
-const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, barOffset, selectedMeasure }: {
+const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, selectedMeasure }: {
   measures: readonly MeasureLayout[];
   engrave: EngraveRow;
   song: Song;
@@ -118,7 +118,6 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   views: { current: MeasureView[] };
   onError: (failed: boolean) => void;
   marks: ReadonlyMap<number, ScoreMark[]>;
-  barOffset: number;
   selectedMeasure?: number;
 }) {
   const t = useTranslations();
@@ -158,8 +157,8 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   return <div className="sheet-row">
     <div className="engraved-staff" ref={host} />
     {measures.map(({ bar, x, width, hits }, index) => {
-      const absoluteBar = bar + barOffset;
-      const cue = song.cues?.[absoluteBar];
+      const barNumber = bar + 1;
+      const cue = song.cues?.[bar];
       const sectionData = cue?.section;
       const section = sectionData && t("score.section", {
         name: sectionData.id ? t(`sections.${sectionData.id}`) : sectionData.name,
@@ -168,14 +167,14 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
       const fill = cue?.fill && t("score.fill", { fill: cue.fill });
       const notes = instruments.filter(voice => hits[voice].length)
         .map(voice => t("score.hits", { instrument: t(`instruments.${voice}`), count: hits[voice].length }));
-      const label = [t("bar.label", { bar: absoluteBar + 1 }), section, fill,
+      const label = [t("bar.label", { bar: barNumber }), section, fill,
         notes.length ? format.list(notes) : t("score.silence")].filter(Boolean).join(". ");
-      return <div className="measure" key={bar} data-measure={absoluteBar + 1} style={{ left: x, width }}
+      return <div className="measure" key={bar} data-measure={barNumber} style={{ left: x, width }}
         ref={element => { overlays.current[index] = element; }}
-        data-selected={selectedMeasure === absoluteBar + 1 || undefined}
+        data-selected={selectedMeasure === barNumber || undefined}
         role="img" aria-label={label}>
         <div className="measure-caption" aria-hidden="true">
-          <span className="measure-number mono">{absoluteBar + 1}</span>
+          <span className="measure-number mono">{barNumber}</span>
           {section && <span className="measure-section">{section}</span>}
           {fill && <span className="measure-fill mono">{fill}</span>}
         </div>
@@ -194,7 +193,6 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   previous.views === next.views &&
   previous.onError === next.onError &&
   previous.marks === next.marks &&
-  previous.barOffset === next.barOffset &&
   previous.selectedMeasure === next.selectedMeasure &&
   previous.measures.length === next.measures.length &&
   previous.measures.every(({ bar, x, width, hits, final, transcription }, index) => {

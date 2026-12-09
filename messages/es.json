@@ -48,7 +48,6 @@
     "results": "Ver resultados",
     "returnPractice": "Volver a la práctica",
     "stopRecording": "Detener grabación",
-    "reviewControls": "Controles de revisión",
     "transport": "Controles de reproducción",
     "pass": "Vuelta {pass, number}"
   },
@@ -157,18 +156,8 @@
     "empty": "No hubo golpes ni notas evaluadas en esta toma.",
     "exercise": "Ejercicio",
     "performed": "Tu interpretación",
-    "barToReview": "Compás para revisar",
-    "allBars": "Todos los compases",
-    "notation": "Los golpes que coinciden se escriben en la nota del ejercicio. Los extra se ubican en la semicorchea más cercana.",
-    "beat": "Pulso",
-    "instrument": "Instrumento",
-    "grade": "Resultado",
-    "offset": "Desfase",
-    "emptyBar": "Sin notas evaluadas en este compás.",
     "barCount": "{count, plural, one {# compás recorrido} other {# compases recorridos}}",
-    "pass": "Vuelta",
-    "errors": "{count, plural, one {# error} other {# errores}}",
-    "detail": "Detalle del compás {bar, number}"
+    "pass": "Vuelta"
   },
   "sections": {
     "intro1": "Intro 1",

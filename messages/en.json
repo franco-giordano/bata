@@ -48,7 +48,6 @@
     "results": "View results",
     "returnPractice": "Return to practice",
     "stopRecording": "Stop recording",
-    "reviewControls": "Review controls",
     "transport": "Playback controls",
     "pass": "Pass {pass, number}"
   },
@@ -157,18 +156,8 @@
     "empty": "There were no hits or scored notes in this take.",
     "exercise": "Exercise",
     "performed": "Your performance",
-    "barToReview": "Bar to review",
-    "allBars": "All bars",
-    "notation": "Matched hits are written at the exercise note. Extra hits are placed on the nearest sixteenth note.",
-    "beat": "Beat",
-    "instrument": "Instrument",
-    "grade": "Result",
-    "offset": "Timing offset",
-    "emptyBar": "No scored notes in this bar.",
     "barCount": "{count, plural, one {# bar played} other {# bars played}}",
-    "pass": "Pass",
-    "errors": "{count, plural, one {# error} other {# errors}}",
-    "detail": "Bar {bar, number} details"
+    "pass": "Pass"
   },
   "sections": {
     "intro1": "Intro 1",

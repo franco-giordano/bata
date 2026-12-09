@@ -143,10 +143,6 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   }, [player, song, freeTake, session]);
 
   useEffect(() => {
-    if (reportOpen && scoreViewport.current) scoreViewport.current.scrollTop = 0;
-  }, [reportOpen]);
-
-  useEffect(() => {
     if (!loading && restorePlayFocus.current) {
       restorePlayFocus.current = false;
       playButton.current?.focus();
@@ -223,12 +219,14 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     setBpm(next);
   }
 
-  return <main className={reviewingFree ? "practice reviewing-free" : "practice"}>
+  return <main className={reportOpen ? "practice reviewing-take" : reviewingFree ? "practice reviewing-free" : "practice"}>
     <title>{t("metadata.practice", { title })}</title>
     <meta name="description" content={t("metadata.description")} />
     <header className="practice-header">
       <div className="practice-width practice-title">
-        <Link className="icon-button back" href="/" aria-label={t("practice.back")}><Icon name="back" /></Link>
+        {reportOpen ? <button className="icon-button back" aria-label={t("practice.returnPractice")}
+          onClick={() => setReportOpen(false)}><Icon name="back" /></button> :
+          <Link className="icon-button back" href="/" aria-label={t("practice.back")}><Icon name="back" /></Link>}
         <div className="practice-heading"><h1>{title}</h1>
           <p className="mono">{reportOpen ? t("practice.review") :
             <>{free
@@ -236,23 +234,20 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
               : t.rich("bar.progress", { bar, total: song.bars, strong: chunks => <strong>{chunks}</strong> })}
               {countInBeat !== undefined && <span> · {t("practice.countIn", { beat: countInBeat, total: song.timeSignature[0] })}</span>}</>}</p>
         </div>
-        <div className="practice-tools">
-          <span className="signature mono">{song.timeSignature.join("/")}</span>
-          <PadControls recording={free && taking.current} busy={loading || finishing} onCalibrate={() => {
-            controller?.advance(performance.now());
-            player.pause();
-            refresh();
-          }} />
-        </div>
+        <PadControls recording={free && taking.current} busy={loading || finishing} onCalibrate={() => {
+          controller?.advance(performance.now());
+          player.pause();
+          refresh();
+        }} />
       </div>
       <div className="progress" aria-hidden="true"><div ref={progress} /></div>
     </header>
-    <div className="score-viewport" ref={scoreViewport}>
-      {reportOpen && report ? <TakeReport song={song} passes={report} /> :
+    {reportOpen && report ? <TakeReport song={song} passes={report} /> :
+      <div className="score-viewport" ref={scoreViewport}>
         <Score ref={scoreView} song={song} length={player.measureLength} marks={marks}
           transcription={freeMeasures} selectedMeasure={selectedMeasure}
-          showFinal={!free || (player.ended && !finishing)} />}
-    </div>
+          showFinal={!free || (player.ended && !finishing)} />
+      </div>}
     {reviewingFree && freeTake && freeMeasures && freeBar && <FreeReview
       bars={freeMeasures} bar={freeBar} canUndo={freeTake.canUndo} selectBar={setEditingBar}
       reinterpret={reading => {
@@ -267,13 +262,8 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         setEditingBar(freeTake.undo());
         updateFreeScore();
       }} />}
-    <div className="practice-bottom">
+    {!reportOpen && <div className="practice-bottom">
       {error && <p role="alert" className="audio-error">{t("practice.audioError")}</p>}
-      {reportOpen ? <footer className="transport" aria-label={t("practice.reviewControls")}>
-        <div className="practice-width report-footer">
-          <button className="small-button" onClick={() => setReportOpen(false)}>{t("practice.returnPractice")}</button>
-        </div>
-      </footer> : <>
       {free && <div className="feedback-strip">
         <div className="practice-width feedback-strip-inner">
           <p className="feedback-status" role="status">
@@ -341,7 +331,6 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
           </button>}
         </div>
       </footer>
-      </>}
-    </div>
+    </div>}
   </main>;
 }

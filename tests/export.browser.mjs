@@ -596,18 +596,16 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
     for (const grade of ["onTime", "early", "late", "missed", "extra"]) {
       assert.equal(await report.locator(`.totals > [data-grade="${grade}"] dd`).textContent(), "1");
     }
-    assert.equal(await report.locator("tbody tr").count(), 5);
-    assert.match(await report.locator("tbody tr").filter({ hasText: "Temprano" }).textContent(), /-\d+ ms/);
-    assert.match(await report.locator("tbody tr").filter({ hasText: "Tarde" }).textContent(), /\+\d+ ms/);
     const exercise = report.getByRole("region", { name: "Ejercicio" });
     const performance = report.getByRole("region", { name: "Tu interpretación" });
     await exercise.locator('.vf-notehead[data-grade="missed"]').waitFor({ state: "attached" });
     await performance.locator('.vf-notehead[data-grade="extra"]').waitFor({ state: "attached" });
     assert.equal(await performance.locator('.vf-notehead[data-grade="missed"]').count(), 0);
-    await report.getByRole("combobox", { name: "Compás para revisar" }).selectOption("-1");
     assert.equal(await exercise.locator("[data-measure]").count(), 1);
     assert.equal(await performance.locator("[data-measure]").count(), 1);
-    await page.getByRole("button", { name: "Volver a la práctica" }).click();
+    await page.locator(".practice-header").getByRole("button", { name: "Volver a la práctica" }).click();
+    assert.ok(await page.getByRole("link", { name: "Volver a la biblioteca" }).isVisible());
+    assert.ok(page.url().endsWith("/practice/reading-a/"));
     await page.getByRole("button", { name: "Ver resultados" }).click();
     await page.getByRole("heading", { name: "Resultados de la toma" }).waitFor();
   } finally {
@@ -621,14 +619,18 @@ test("the two take scores stay aligned while scrolling on mobile and desktop", {
     await installMidiFixture(page, { mappings: { 38: "snare" } });
     await page.goto(`${siteUrl}practice/reading-f/`);
     await page.waitForFunction(() => document.querySelector(".pad-button [data-connected='true']"));
+    assert.equal(await page.locator(".practice-header").getByText("4/4", { exact: true }).count(), 0);
     const bpm = page.getByRole("spinbutton", { name: "BPM" });
     await bpm.fill("240");
     await bpm.press("Enter");
     await page.getByRole("button", { name: "Play", exact: true }).click();
     await page.locator('[data-measure="4"][data-active]').waitFor();
     await page.getByRole("button", { name: "Finish take" }).click();
-    const bar = page.getByRole("combobox", { name: "Bar to review" });
-    await bar.selectOption("-1");
+    const report = page.locator(".take-report");
+    await report.waitFor();
+    assert.equal(await report.getByRole("combobox").count(), 0);
+    assert.equal(await page.locator(".practice footer").count(), 0);
+    assert.equal(await report.getByText(/Matched hits are written/).count(), 0);
 
     const exercise = page.getByRole("region", { name: "Exercise" });
     const performance = page.getByRole("region", { name: "Your performance" });
@@ -637,20 +639,22 @@ test("the two take scores stay aligned while scrolling on mobile and desktop", {
     assert.ok((await exercise.boundingBox()).y < (await performance.boundingBox()).y);
     const leftScore = await exercise.locator(".report-score").elementHandle();
     const rightScore = await performance.locator(".report-score").elementHandle();
+    const title = report.getByRole("heading", { name: "Take results" });
+    const summaryTop = (await title.boundingBox()).y;
+    assert.ok((await leftScore.boundingBox()).height > 250);
+    assert.ok((await rightScore.boundingBox()).height > 250);
     await leftScore.evaluate(node => { node.scrollTop = 150; });
     await page.waitForFunction(node => node.scrollTop === 150, rightScore);
+    assert.equal((await title.boundingBox()).y, summaryTop);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 800);
 
-    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.setViewportSize({ width: 1000, height: 640 });
     const [left, right] = await Promise.all([exercise.boundingBox(), performance.boundingBox()]);
     assert.equal(left.y, right.y);
     assert.ok(left.x < right.x);
     await rightScore.evaluate(node => { node.scrollTop = 50; });
     await page.waitForFunction(node => node.scrollTop === 50, leftScore);
-    await bar.selectOption("2");
-    await exercise.locator("[data-measure='3']").waitFor();
-    await performance.locator("[data-measure='3']").waitFor();
-    assert.equal(await leftScore.evaluate(node => node.scrollTop), 0);
-    assert.equal(await rightScore.evaluate(node => node.scrollTop), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 640);
   } finally {
     await page.close();
   }
