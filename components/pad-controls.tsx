@@ -188,10 +188,13 @@ export function PadControls({ recording = false, busy = false, onCalibrate }: {
             {calibrating ? t("pad.cancelTest") : t("pad.testClicks")}
           </button>
         </div>
-        {calibrating && <p role="status">{t("pad.calibrationInstructions", { count: calibration.current?.model.count ?? 0 })}</p>}
+        {calibrating && <div className="calibration-feedback">
+          <p>{t("pad.calibrationInstructions")}</p>
+          <span className="mono" role="status">{t("pad.calibrationHits", { count: calibration.current?.model.count ?? 0 })}</span>
+        </div>}
         {message && <p role="status">{t(`pad.${message}`)}</p>}
-        {result && <div className="panel-fields">
-          <p>{t("pad.calibrationResult", result)}</p>
+        {result && <div className="calibration-feedback">
+          <p role="status">{t("pad.calibrationResult", result)}</p>
           <button className="small-button" onClick={() => {
             session?.setCorrection(result.correction);
             setResult(undefined);
