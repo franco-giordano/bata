@@ -34,12 +34,14 @@ export function Library({ songs }: { songs: readonly Song[] }) {
       </div>
     </header>
     <main className="library-width library">
-      <div className="library-title">
-        <h1>{t("library.title")}</h1>
-        <Link href="/practice/free/" className="small-button free-link">
-          <Icon name="pad" size={17} /> {t("practice.freeMode")}
-        </Link>
-      </div>
+      <h1>{t("library.title")}</h1>
+      <ul className="catalog free-catalog">
+        <li><Link className="song-link" href="/practice/free/">
+          <div className="meter"><Icon name="pad" size={20} /></div>
+          <span>{t("practice.freeMode")}</span>
+          <Icon name="arrow" size={17} />
+        </Link></li>
+      </ul>
       <div className="search">
         <Icon name="search" size={20} />
         <input type="search" aria-label={t("library.search")} placeholder={t("library.searchPlaceholder")} value={query}
