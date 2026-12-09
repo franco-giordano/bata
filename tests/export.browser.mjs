@@ -216,7 +216,7 @@ test("audio, pause, tempo continuity and bar 16 to bar 1 loop in the export", { 
     await page.goto(`${siteUrl}practice/reading-a/`);
     await page.getByRole("button", { name: "MIDI", exact: true }).click();
     await page.getByText("Web MIDI no está disponible.").waitFor();
-    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
+    await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).click();
 
     const bpm = page.getByRole("spinbutton", { name: "BPM" });
     assert.equal(await bpm.inputValue(), "80");
@@ -383,9 +383,8 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
     });
     await page.goto(`${siteUrl}practice/fills-practice/`);
     await page.getByRole("button", { name: "MIDI", exact: true }).tap();
-    await page.getByRole("button", { name: "Conectar MIDI" }).tap();
     await page.getByText("MIDI conectado").waitFor();
-    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).tap();
+    await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).tap();
     const play = page.getByRole("button", { name: "Reproducir", exact: true });
     const pause = page.getByRole("button", { name: "Pausar", exact: true });
     const restart = page.getByRole("button", { name: "Reiniciar", exact: true });
@@ -436,7 +435,7 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
   }
 });
 
-test("top-right Pad settings and the same MIDI connection work across library, lesson and free mode", { timeout: 20000 }, async () => {
+test("top-right MIDI settings and the same MIDI connection work across library, lesson and free mode", { timeout: 20000 }, async () => {
   const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   try {
     await installMidiFixture(page, { startConnected: false });
@@ -449,14 +448,13 @@ test("top-right Pad settings and the same MIDI connection work across library, l
     });
     await page.goto(siteUrl);
     const pad = page.getByRole("button", { name: "MIDI", exact: true });
-    const close = page.getByRole("button", { name: "Cerrar ajustes de pad" });
+    const close = page.getByRole("button", { name: "Cerrar ajustes MIDI" });
     assert.equal(await page.locator("header").getByRole("button", { name: "MIDI", exact: true }).count(), 1);
     await pad.click();
     const triggerBounds = await pad.boundingBox();
     const panelBounds = await page.getByRole("region", { name: "MIDI", exact: true }).boundingBox();
     assert.ok(panelBounds.y > triggerBounds.y + triggerBounds.height);
     assert.ok(panelBounds.x >= 0 && panelBounds.x + panelBounds.width <= 390);
-    await page.getByRole("button", { name: "Conectar MIDI" }).click();
     await page.getByText("Esperando una entrada MIDI…", { exact: true }).waitFor();
     await page.evaluate(() => window.setMidiDevice("kit", true));
     await page.getByText("MIDI conectado").waitFor();
@@ -514,7 +512,7 @@ test("top-right Pad settings and the same MIDI connection work across library, l
 
     await pad.click();
     assert.equal(await correction.inputValue(), savedCorrection);
-    assert.match(await page.locator(".assignments li").textContent(), /Drum Kit · Canal 10 · Nota 38.*Bombo/);
+    assert.match(await page.locator(".assignments li").textContent(), /Bombo.*Drum Kit.*Canal 10 · Nota 38/);
     await page.evaluate(() => window.setMidiDevice("kit", false));
     await page.getByText(/Se perdió la conexión MIDI/).waitFor();
     await page.evaluate(() => {
@@ -544,8 +542,12 @@ test("top-right Pad settings and the same MIDI connection work across library, l
     await page.getByText("Sin conexión").waitFor();
     assert.equal(await page.evaluate(() => window.midiCalls.requests), 1);
     await page.reload();
+    await page.waitForFunction(() => window.midiCalls.requests === 1);
     await pad.click();
-    await page.getByText("Sin conexión").waitFor();
+    await page.getByText("Esperando una entrada MIDI…", { exact: true }).waitFor();
+    await page.evaluate(() => window.setMidiDevice("kit", true));
+    await page.getByText("MIDI conectado").waitFor();
+    assert.deepEqual(await page.evaluate(() => window.midiCalls), { requests: 1, opens: 1, closes: 0 });
     assert.equal(await correction.inputValue(), savedCorrection);
   } finally {
     await page.close();
@@ -565,9 +567,8 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
     });
     await page.goto(`${siteUrl}practice/reading-a/`);
     await page.getByRole("button", { name: "MIDI", exact: true }).click();
-    await page.getByRole("button", { name: "Conectar MIDI" }).click();
     await page.getByText("MIDI conectado").waitFor();
-    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
+    await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).click();
     await page.getByRole("button", { name: "Reproducir" }).click();
     await page.getByRole("button", { name: "Finalizar toma" }).waitFor();
     await page.waitForFunction(() => window.firstSound?.context.getOutputTimestamp().performanceTime > 0);
@@ -627,9 +628,8 @@ test("free recording writes assigned pads onto the score and retains the take on
     const record = page.getByRole("button", { name: "Grabar", exact: true });
     assert.ok(await record.isDisabled());
     await page.getByRole("button", { name: "MIDI", exact: true }).click();
-    await page.getByRole("button", { name: "Conectar MIDI" }).click();
     await page.getByText("MIDI conectado").waitFor();
-    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).click();
+    await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).click();
     const tempo = page.getByRole("spinbutton", { name: "BPM" });
     await tempo.fill("240");
     await tempo.press("Enter");
@@ -685,9 +685,8 @@ test("free recording engraves mixed rhythms and supports touch editing and undo 
     });
     await page.goto(`${siteUrl}practice/free/`);
     await page.getByRole("button", { name: "MIDI", exact: true }).tap();
-    await page.getByRole("button", { name: "Conectar MIDI" }).tap();
     await page.getByText("MIDI conectado").waitFor();
-    await page.getByRole("button", { name: "Cerrar ajustes de pad" }).tap();
+    await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).tap();
     const tempo = page.getByRole("spinbutton", { name: "BPM" });
     await tempo.fill("240");
     await tempo.press("Enter");

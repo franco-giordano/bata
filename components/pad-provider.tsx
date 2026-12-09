@@ -27,6 +27,10 @@ export function PadProvider({ children }: { children: ReactNode }) {
     return () => session.dispose();
   }, []);
 
+  useEffect(() => {
+    void session?.input.connect();
+  }, [session]);
+
   return <PadContext.Provider value={session}>{children}</PadContext.Provider>;
 }
 
