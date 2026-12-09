@@ -296,12 +296,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
               {score?.latest ? <LatestFeedback feedback={score.latest} /> : <span>{t("practice.playPad")}</span>}
             </> : <span>{t("practice.lastTake")}</span>}
           </p>
-          {taking.current
-            ? <button className="small-button finish-button" disabled={finishing || calibrating || loading}
-                onClick={() => { player.finish(); refresh(); }}>
-                {finishing ? t("practice.finalizing") : t("practice.finishTake")}
-              </button>
-            : <button className="small-button" onClick={() => setReportOpen(true)}>{t("practice.results")}</button>}
+          {!taking.current && <button className="small-button" onClick={() => setReportOpen(true)}>{t("practice.results")}</button>}
         </div>
         {taking.current && <div className="practice-width live-totals"><GradeTotals totals={totals} /></div>}
       </div>}
@@ -340,6 +335,10 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
               onClick={() => { player.setLoop(!player.loop); refresh(); }}>
               <Icon name="loop" size={19} /><span>{t("practice.loop")}</span>
             </button>}
+          {!free && taking.current && <button className="small-button finish-button" disabled={finishing || calibrating || loading}
+            onClick={() => { player.finish(); refresh(); }}>
+            {finishing ? t("practice.finalizing") : t("practice.finishTake")}
+          </button>}
         </div>
       </footer>
       </>}

@@ -570,7 +570,8 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
     await page.getByText("MIDI conectado").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).click();
     await page.getByRole("button", { name: "Reproducir" }).click();
-    await page.getByRole("button", { name: "Finalizar toma" }).waitFor();
+    const finish = page.locator(".transport").getByRole("button", { name: "Finalizar toma" });
+    await finish.waitFor();
     await page.waitForFunction(() => window.firstSound?.context.getOutputTimestamp().performanceTime > 0);
     await page.evaluate(() => {
       const { context, time } = window.firstSound;
@@ -588,7 +589,7 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
     assert.equal(await page.locator('.vf-notehead[data-grade="early"] text').first().evaluate(node =>
       getComputedStyle(node).fill), "rgb(38, 86, 135)");
 
-    await page.getByRole("button", { name: "Finalizar toma" }).click();
+    await finish.click();
     await page.getByRole("heading", { name: "Resultados de la toma" }).waitFor();
     const report = page.locator(".take-report");
     for (const grade of ["onTime", "early", "late", "missed", "extra"]) {

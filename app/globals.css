@@ -214,8 +214,16 @@ a { color: inherit; text-decoration: none; }
 .feedback-status { display: flex; flex-wrap: wrap; gap: 3px 7px; align-items: baseline; min-width: 0; font-size: 12px; }
 .feedback-status .mono { font-size: 11px; }
 .feedback-instrument { color: var(--muted); }
-.finish-button { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.finish-button.small-button { min-height: 43px; font-size: 12px; background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .finish-button:hover:not(:disabled) { background: #403b35; }
+@media (max-width: 639px) {
+  .transport-inner:has(.finish-button) { flex-wrap: wrap; gap: 6px; padding-block: 7px; }
+  .finish-button { margin-left: auto; }
+}
+@media (max-width: 365px) {
+  .transport-inner:has(.finish-button) .tempo-control .icon-button { width: 24px; }
+  .transport-inner:has(.finish-button) .transport-toggle { width: 42px; }
+}
 
 .take-report { width: min(100% - 32px, 860px); margin-inline: auto; padding-block: 24px 32px; }
 .report-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
