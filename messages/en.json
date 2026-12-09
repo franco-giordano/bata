@@ -65,8 +65,8 @@
     "extra": "Extra"
   },
   "pad": {
-    "title": "Pad",
-    "close": "Close pad settings",
+    "title": "MIDI",
+    "close": "Close MIDI settings",
     "unavailable": "Web MIDI is unavailable. Open the app over HTTPS in a compatible browser.",
     "disconnected": "Disconnected",
     "connecting": "Connecting MIDI…",
