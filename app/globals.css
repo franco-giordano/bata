@@ -110,7 +110,6 @@ a { color: inherit; text-decoration: none; }
 }
 .measure-number { color: var(--muted); }
 .measure-section { color: var(--ink); font-weight: 650; }
-.measure-fill { margin-left: auto; color: var(--deep-accent); white-space: nowrap; }
 .measure[data-active] .measure-number { color: var(--deep-accent); }
 .playhead {
   position: absolute; top: 15px; bottom: 11px; left: var(--playhead-x, 0);

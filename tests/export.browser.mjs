@@ -314,6 +314,7 @@ test("the fill lesson is searchable and engraves the full arrangement on mobile"
     assert.equal(await page.getByRole("spinbutton", { name: "BPM" }).inputValue(), "85");
     await score.getByRole("img", { name: /Compás 2\. Fill C\. Hi-hat: 6 golpes, Redoblante: 4 golpes y Bombo: 3 golpes/ }).waitFor();
     await score.getByRole("img", { name: /Compás 10\. Fill C \+ B\. Hi-hat: 4 golpes, Redoblante: 7 golpes y Bombo: 1 golpe/ }).waitFor();
+    assert.equal(await score.getByText(/^Fill /).count(), 0);
     await score.getByRole("img", { name: /Compás 35\. Outro · 8 compases/ }).waitFor();
     const fillStaff = score.locator(".sheet-row").nth(9);
     await fillStaff.locator(".vf-notehead").first().waitFor({ state: "attached" });

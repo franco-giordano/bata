@@ -194,7 +194,6 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
           <div className="measure-caption" aria-hidden="true">
             <span className="measure-number mono">{barNumber}</span>
             {section && <span className="measure-section">{section}</span>}
-            {fill && <span className="measure-fill mono">{fill}</span>}
           </div>
           <span className="playhead" aria-hidden="true" />
           {engraved[index] && marks.get(bar)?.map((mark, indexInBar) => mark.floating &&
