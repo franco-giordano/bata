@@ -11,12 +11,39 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const mime = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".woff2": "font/woff2", ".wav": "audio/wav", ".txt": "text/plain",
+  ".png": "image/png", ".webmanifest": "application/manifest+json",
 };
+let serveLegacyBata = false;
+let homeRequests = 0;
 const server = createServer(async (request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
   try {
     if (!pathname.startsWith(`${basePath}/`)) throw new Error("Outside export mount path");
     const path = pathname.slice(basePath.length);
+    if (serveLegacyBata && path === "/sw.js") {
+      response.writeHead(200, { "Content-Type": mime[".js"] }).end(`
+        const scope = self.registration.scope;
+        const index = new URL("index.html", scope).href;
+        const name = "bata-pwa:" + scope + ":test";
+        self.addEventListener("install", event => {
+          event.waitUntil(caches.open(name).then(cache => cache.add(index)));
+        });
+        self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+        self.addEventListener("fetch", event => {
+          if (event.request.mode === "navigate" && event.request.url === scope) {
+            event.respondWith(caches.open(name).then(cache => cache.match(index)));
+          }
+        });
+      `);
+      return;
+    }
+    if (serveLegacyBata && (path === "/" || path === "/index.html")) {
+      response.writeHead(200, { "Content-Type": mime[".html"], "Cache-Control": "no-store" }).end(`
+        <!doctype html><h1>Old Bata</h1><script>navigator.serviceWorker.register("./sw.js")</script>
+      `);
+      return;
+    }
+    if (path === "/") homeRequests++;
     const file = resolve(root, "." + (path.endsWith("/") ? path + "index.html" : path));
     if (!file.startsWith(root + sep)) throw new Error("Outside export directory");
     const contents = await readFile(file);
@@ -41,6 +68,96 @@ before(async () => {
 after(async () => {
   await browser?.close();
   server.close();
+});
+
+test("the existing Bata worker upgrades in place and the export works offline", { timeout: 30000 }, async () => {
+  const context = await browser.newContext({ locale: "en-GB" });
+  context.setDefaultTimeout(6500);
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    navigator.serviceWorker.addEventListener("controllerchange", () => { window.bataControllerChanged = true; });
+  });
+  try {
+    serveLegacyBata = true;
+    await page.goto(siteUrl);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    assert.ok((await page.reload()).fromServiceWorker());
+    await page.evaluate(async () => {
+      await caches.open("unrelated-site");
+      localStorage.setItem("bata-test-preference", "saved");
+    });
+
+    serveLegacyBata = false;
+    await page.reload();
+    await page.waitForFunction(() => window.bataControllerChanged &&
+      navigator.serviceWorker.controller?.state === "activated");
+    assert.ok(await page.getByRole("heading", { name: "Old Bata" }).isVisible());
+
+    const requestsBeforeReload = homeRequests;
+    await page.reload();
+    await page.getByRole("heading", { name: "Library" }).waitFor();
+    assert.ok(homeRequests > requestsBeforeReload, "An online reload should reach the server");
+    assert.equal(await page.evaluate(() => localStorage.getItem("bata-test-preference")), "saved");
+    const cacheNames = await page.evaluate(() => caches.keys());
+    assert.ok(cacheNames.includes("unrelated-site"));
+    assert.ok(cacheNames.some(name => name.startsWith(`bata2-pwa:${siteUrl}:`)));
+    assert.ok(!cacheNames.some(name => name.startsWith(`bata-pwa:${siteUrl}:`)));
+    assert.equal(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL), `${siteUrl}sw.js`);
+
+    const manifestUrl = `${siteUrl}manifest.webmanifest`;
+    assert.equal(await page.locator('link[rel="manifest"]').evaluate(link => link.href), manifestUrl);
+    const manifest = await (await context.request.get(manifestUrl)).json();
+    assert.equal(new URL(manifest.start_url, manifestUrl).href, siteUrl);
+    assert.equal(new URL(manifest.scope, manifestUrl).href, siteUrl);
+    assert.equal(manifest.display, "standalone");
+    for (const icon of manifest.icons) {
+      assert.ok((await context.request.get(new URL(icon.src, manifestUrl).href)).ok());
+    }
+
+    await page.close();
+    await context.setOffline(true);
+    const offline = await context.newPage();
+    await installMidiFixture(offline, { mappings: { 36: "kick", 38: "snare" } });
+    assert.ok((await offline.goto(siteUrl)).fromServiceWorker());
+    await offline.getByRole("heading", { name: "Library" }).waitFor();
+    await offline.evaluate(() => { window.bataOfflineTab = true; });
+    await offline.getByRole("link", { name: /Reading I — F/ }).click();
+    await offline.waitForURL("**/practice/reading-f/");
+    await offline.locator(".vf-notehead").first().waitFor({ state: "attached" });
+    assert.ok(await offline.evaluate(() => window.bataOfflineTab), "Offline links should navigate within the app");
+    const [samples] = await Promise.all([
+      Promise.all(["hihat", "kick", "snare"].map(instrument => offline.waitForResponse(`${siteUrl}sounds/${instrument}.wav`))),
+      offline.getByRole("button", { name: "Play", exact: true }).click(),
+    ]);
+    assert.ok(samples.every(sample => sample.ok() && sample.fromServiceWorker()));
+    await offline.getByRole("button", { name: "Pause", exact: true }).waitFor();
+
+    assert.ok((await offline.goto(`${siteUrl}practice/free/`)).fromServiceWorker());
+    await offline.getByRole("heading", { name: "Free practice" }).waitFor();
+    await offline.getByRole("button", { name: "Record", exact: true }).click();
+    await offline.getByRole("button", { name: "Stop recording" }).waitFor();
+  } finally {
+    serveLegacyBata = false;
+    await context.close();
+  }
+});
+
+test("a first visit installs an offline-capable PWA", async () => {
+  const context = await browser.newContext({ locale: "en-GB" });
+  context.setDefaultTimeout(6500);
+  try {
+    const page = await context.newPage();
+    await page.goto(siteUrl);
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+    const cdp = await context.newCDPSession(page);
+    const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+    assert.deepEqual(installabilityErrors.filter(error => error.errorId !== "in-incognito"), []);
+    await context.setOffline(true);
+    assert.ok((await page.reload()).fromServiceWorker());
+    await page.getByRole("heading", { name: "Library" }).waitFor();
+  } finally {
+    await context.close();
+  }
 });
 
 test("browser language, live override and localized metadata on existing URLs", async () => {
