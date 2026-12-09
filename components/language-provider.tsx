@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { IntlProvider, useTranslations } from "use-intl";
 import { browserLocale, languageStorageKey, messages, type Locale } from "../lib/i18n";
+import { Icon } from "./icon";
 
 type LanguageChoice = Locale | "browser";
 const LanguageContext = createContext<{
@@ -55,13 +56,16 @@ export function LanguageSelect() {
   const language = useContext(LanguageContext);
   if (!language) throw new Error("LanguageProvider is missing");
 
-  return <select className="language-select small-button" aria-label={t("label")} value={language.choice}
-    onChange={event => {
-      const choice = event.target.value;
-      if (choice === "browser" || choice === "es" || choice === "en") language.setChoice(choice);
-    }}>
-    <option value="browser">{t("browser")}</option>
-    <option value="es" lang="es">Español</option>
-    <option value="en" lang="en">English</option>
-  </select>;
+  return <div className="language-control icon-button" title={t("label")}>
+    <Icon name="globe" size={20} />
+    <select className="language-select" aria-label={t("label")} value={language.choice}
+      onChange={event => {
+        const choice = event.target.value;
+        if (choice === "browser" || choice === "es" || choice === "en") language.setChoice(choice);
+      }}>
+      <option value="browser">{t("browser")}</option>
+      <option value="es" lang="es">Español</option>
+      <option value="en" lang="en">English</option>
+    </select>
+  </div>;
 }

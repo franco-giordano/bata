@@ -54,11 +54,19 @@ test("browser language, live override and localized metadata on existing URLs", 
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
     assert.equal(await page.locator("head title").count(), 1);
     assert.equal(await page.locator('meta[name="description"]').getAttribute("content"), "Drum practice and rhythm library.");
+    const libraryHeader = await page.getByRole("banner").boundingBox();
+    const languageControl = await page.locator(".language-control").boundingBox();
+    const midiButton = await page.locator(".pad-button").boundingBox();
+    assert.equal(languageControl.height, midiButton.height);
+    const filters = await page.locator(".filters").boundingBox();
+    const freePractice = await page.getByRole("link", { name: "Free practice" }).boundingBox();
+    assert.ok(freePractice.y >= filters.y + filters.height);
     await page.getByRole("searchbox").fill("reading f 16 bars");
     await page.getByText("1 result", { exact: true }).waitFor();
     await page.getByRole("link", { name: /Reading I — F/ }).click();
     await page.waitForURL("**/practice/reading-f/");
     await page.waitForFunction(() => document.title === "Reading I — F · Bata");
+    assert.equal((await page.locator(".practice-header").boundingBox()).height, libraryHeader.height);
     assert.equal(await page.locator(".language-select").count(), 0);
     await page.getByRole("link", { name: "Back to library" }).click();
     await page.getByRole("combobox", { name: "Language" }).selectOption("es");
@@ -76,6 +84,10 @@ test("browser language, live override and localized metadata on existing URLs", 
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     await page.reload();
     await page.getByRole("heading", { name: "Free practice" }).waitFor();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const practiceWidth = (await page.locator(".practice-title").boundingBox()).width;
+    await page.getByRole("link", { name: "Back to library" }).click();
+    assert.equal((await page.locator("main.library").boundingBox()).width, practiceWidth);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

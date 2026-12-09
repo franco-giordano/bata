@@ -24,10 +24,11 @@ button:disabled { cursor: default; opacity: .48; }
 a { color: inherit; text-decoration: none; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-.library-width { width: min(100% - 32px, 720px); margin-inline: auto; }
+.library-width, .practice-width { width: min(100% - 32px, 1120px); margin-inline: auto; }
+.library-toolbar, .practice-title { height: 79px; }
 .library-header { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--line); }
 .library-toolbar { display: flex; align-items: center; justify-content: space-between; }
-.wordmark { display: flex; align-items: center; gap: 10px; height: 63px; font: 750 20px var(--title); }
+.wordmark { display: flex; align-items: center; gap: 10px; font: 750 20px var(--title); }
 .brand-icon {
   display: grid; place-items: center; width: 31px; height: 31px;
   color: var(--paper); background: var(--ink); border-radius: 4px;
@@ -40,7 +41,7 @@ a { color: inherit; text-decoration: none; }
 }
 .search:focus-within { outline: 2px solid var(--deep-accent); outline-offset: 2px; }
 .search input { width: 100%; min-width: 0; height: 45px; border: 0; outline: none; background: transparent; color: var(--ink); font-size: 16px; }
-.filters { display: flex; gap: 8px; margin: 12px 0 32px; overflow-x: auto; padding: 3px; margin-inline: -3px; }
+.filters { display: flex; gap: 8px; margin: 12px -3px 16px; overflow-x: auto; padding: 3px; }
 .filters button {
   min-height: 36px; padding: 5px 11px; border: 1px solid var(--line);
   border-radius: 4px; background: transparent; white-space: nowrap; font-size: 13px; font-weight: 580;
@@ -70,18 +71,18 @@ a { color: inherit; text-decoration: none; }
 
 .practice { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .practice.reviewing-take { grid-template-rows: auto minmax(0, 1fr); }
-.practice-width { width: min(100% - 32px, 1120px); margin-inline: auto; }
 .practice-header { position: relative; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--line); }
-.practice-title { min-height: 77px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.practice-heading { padding-block: 7px; }
-.practice-heading h1 { font-size: 24px; font-weight: 700; line-height: 1.13; letter-spacing: -.5px; }
+.practice-title { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.practice-heading h1 { font-size: clamp(20px, 6vw, 24px); font-weight: 700; line-height: 1.13; letter-spacing: -.5px; }
 .practice-heading p { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .reviewing-take .practice-heading p { font-size: 13px; }
 #take-report-title:focus { outline: none; }
 .practice-heading strong { color: var(--deep-accent); font-weight: 650; }
 .header-controls { display: flex; align-items: center; gap: 6px; }
-.language-select { max-width: 9rem; }
-.progress { height: 2px; background: var(--soft); }
+.language-control { position: relative; }
+.language-control:has(.language-select:focus-visible) { outline: 2px solid var(--deep-accent); outline-offset: 3px; }
+.language-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.progress { position: absolute; inset: auto 0 0; height: 2px; background: var(--soft); }
 .progress > div { width: 100%; height: 100%; background: var(--accent); transform: scaleX(var(--progress, 0)); transform-origin: left; }
 .score-viewport { overflow: auto; overflow-anchor: none; scrollbar-gutter: stable; }
 .sheet { width: min(100% - 32px, 1120px); margin-inline: auto; padding-block: 16px 24px; }

@@ -1,5 +1,6 @@
 const paths = {
   search: <><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 4.5 4.5" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></>,
   arrow: <path d="m9 6 6 6-6 6" />,
   back: <path d="m14 6-6 6 6 6" />,
   play: <path d="m9 5 11 7-11 7z" fill="currentColor" strokeLinejoin="round" />,

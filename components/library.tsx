@@ -35,13 +35,6 @@ export function Library({ songs }: { songs: readonly Song[] }) {
     </header>
     <main className="library-width library">
       <h1>{t("library.title")}</h1>
-      <ul className="catalog free-catalog">
-        <li><Link className="song-link" href="/practice/free/">
-          <div className="meter"><Icon name="pad" size={20} /></div>
-          <span>{t("practice.freeMode")}</span>
-          <Icon name="arrow" size={17} />
-        </Link></li>
-      </ul>
       <div className="search">
         <Icon name="search" size={20} />
         <input type="search" aria-label={t("library.search")} placeholder={t("library.searchPlaceholder")} value={query}
@@ -55,6 +48,13 @@ export function Library({ songs }: { songs: readonly Song[] }) {
           {value} <span>{found.filter(song => meterOf(song) === value).length}</span>
         </button>)}
       </div>
+      <ul className="catalog free-catalog">
+        <li><Link className="song-link" href="/practice/free/">
+          <div className="meter"><Icon name="pad" size={20} /></div>
+          <span>{t("practice.freeMode")}</span>
+          <Icon name="arrow" size={17} />
+        </Link></li>
+      </ul>
       <div className="catalog-heading">
         <h2>{t("library.exercises")}</h2>
         <span className="mono" aria-live="polite">{t("library.result", { count: visible.length })}</span>
