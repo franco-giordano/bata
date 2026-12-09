@@ -3,7 +3,7 @@ import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type R
 import type { EngravedMeasure, MeasureLayout, Position } from "../lib/engraving";
 import type { TranscribedBar } from "../lib/free-take";
 import { tickNumber } from "../lib/rhythm";
-import { groupMeasures, instruments, type Instrument, type MeasureHits, type Song } from "../lib/song";
+import { groupMeasures, instruments, type BarRange, type Instrument, type MeasureHits, type Song } from "../lib/song";
 import { noteMarkKey, type ScoreMark } from "../lib/take";
 
 type EngraveRow = typeof import("../lib/engraving").engraveRow;
@@ -14,7 +14,7 @@ interface MeasureView {
 }
 
 export interface ScoreView {
-  showPosition(tick?: number): MeasureView | undefined;
+  showPosition(tick?: number, lastBar?: number): MeasureView | undefined;
 }
 
 function xAtTick(positions: readonly Position[], tick: number) {
@@ -29,10 +29,12 @@ const noMarks: readonly ScoreMark[] = [];
 
 export const Score = memo(function Score({
   song, length, ref, marks = noMarks, recorded, transcription, selectedMeasure, showFinal = true, referenceInstruments,
+  barOffset = 0, focus, onBarActivate, barActionsDisabled = false,
 }: {
   song: Song; length: number; ref?: Ref<ScoreView>; marks?: readonly ScoreMark[];
   recorded?: readonly MeasureHits[]; transcription?: readonly TranscribedBar[]; selectedMeasure?: number; showFinal?: boolean;
   referenceInstruments?: ReadonlySet<Instrument>;
+  barOffset?: number; focus?: BarRange; onBarActivate?: (bar: number, extend: boolean) => void; barActionsDisabled?: boolean;
 }) {
   const t = useTranslations("practice");
   const sheet = useRef<HTMLDivElement>(null);
@@ -88,8 +90,8 @@ export const Score = memo(function Score({
   }, []);
 
   useImperativeHandle(ref, () => ({
-    showPosition(tick) {
-      const bar = tick === undefined ? -1 : Math.min(barCount - 1, Math.floor(tick / length));
+    showPosition(tick, lastBar = barCount - 1) {
+      const bar = tick === undefined ? -1 : Math.min(lastBar, Math.floor(tick / length));
       const view = views.current[bar];
       if (view !== current.current) {
         current.current?.element.removeAttribute("data-active");
@@ -106,11 +108,14 @@ export const Score = memo(function Score({
     {!engrave && !error && <p role="status">{t("scoreLoading")}</p>}
     {engrave && rows.map(measures => <ScoreRow key={measures[0].bar} song={song} measures={measures}
       engrave={engrave} length={length} width={Math.max(width, measures.at(-1)!.x + measures.at(-1)!.width + 1)} views={views} onError={setError}
-      marks={marksByBar} selectedMeasure={selectedMeasure} referenceInstruments={referenceInstruments} />)}
+      marks={marksByBar} selectedMeasure={selectedMeasure} referenceInstruments={referenceInstruments}
+      barOffset={barOffset} focus={focus} onBarActivate={onBarActivate} barActionsDisabled={barActionsDisabled} />)}
   </div>;
 });
 
-const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, selectedMeasure, referenceInstruments }: {
+const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width, views, onError, marks, selectedMeasure, referenceInstruments,
+  barOffset, focus, onBarActivate, barActionsDisabled,
+}: {
   measures: readonly MeasureLayout[];
   engrave: EngraveRow;
   song: Song;
@@ -121,6 +126,10 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   marks: ReadonlyMap<number, ScoreMark[]>;
   selectedMeasure?: number;
   referenceInstruments?: ReadonlySet<Instrument>;
+  barOffset: number;
+  focus?: BarRange;
+  onBarActivate?: (bar: number, extend: boolean) => void;
+  barActionsDisabled: boolean;
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -159,7 +168,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   return <div className="sheet-row">
     <div className="engraved-staff" ref={host} />
     {measures.map(({ bar, x, width, hits }, index) => {
-      const barNumber = bar + 1;
+      const barNumber = bar + barOffset + 1;
       const cue = song.cues?.[bar];
       const sectionData = cue?.section;
       const section = sectionData && t("score.section", {
@@ -180,16 +189,21 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
       return <div className="measure" key={bar} data-measure={barNumber} style={{ left: x, width }}
         ref={element => { overlays.current[index] = element; }}
         data-selected={selectedMeasure === barNumber || undefined}
-        role="img" aria-label={label}>
-        <div className="measure-caption" aria-hidden="true">
-          <span className="measure-number mono">{barNumber}</span>
-          {section && <span className="measure-section">{section}</span>}
-          {fill && <span className="measure-fill mono">{fill}</span>}
+        data-focused-bar={focus && bar >= focus.first && bar <= focus.last ? true : undefined}>
+        <div className="measure-notation" role="img" aria-label={label}>
+          <div className="measure-caption" aria-hidden="true">
+            <span className="measure-number mono">{barNumber}</span>
+            {section && <span className="measure-section">{section}</span>}
+            {fill && <span className="measure-fill mono">{fill}</span>}
+          </div>
+          <span className="playhead" aria-hidden="true" />
+          {engraved[index] && marks.get(bar)?.map((mark, indexInBar) => mark.floating &&
+            <span key={indexInBar} className="extra-mark" data-grade="extra" aria-hidden="true"
+              style={{ left: xAtTick(engraved[index].positions, mark.tick) }}>+</span>)}
         </div>
-        <span className="playhead" aria-hidden="true" />
-        {engraved[index] && marks.get(bar)?.map((mark, indexInBar) => mark.floating &&
-          <span key={indexInBar} className="extra-mark" data-grade="extra" aria-hidden="true"
-            style={{ left: xAtTick(engraved[index].positions, mark.tick) }}>+</span>)}
+        {onBarActivate && <button type="button" className="measure-action" disabled={barActionsDisabled}
+          aria-label={t("practice.jumpToBar", { bar: barNumber })} aria-describedby="practice-focus-help"
+          onClick={event => { if (event.detail === 0) onBarActivate(bar, event.shiftKey); }} />}
       </div>;
     })}
   </div>;
@@ -203,6 +217,10 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
   previous.marks === next.marks &&
   previous.selectedMeasure === next.selectedMeasure &&
   previous.referenceInstruments === next.referenceInstruments &&
+  previous.barOffset === next.barOffset &&
+  previous.focus === next.focus &&
+  previous.onBarActivate === next.onBarActivate &&
+  previous.barActionsDisabled === next.barActionsDisabled &&
   previous.measures.length === next.measures.length &&
   previous.measures.every(({ bar, x, width, hits, final, transcription }, index) => {
     const measure = next.measures[index];

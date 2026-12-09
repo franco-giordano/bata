@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useTranslations } from "use-intl";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { FreeTake, type EmptyBars } from "../lib/free-take";
 import { Player } from "../lib/player";
 import { PadPractice } from "../lib/pad-practice";
 import { emptyTotals } from "../lib/scoring";
-import type { Song } from "../lib/song";
+import type { BarRange, Song } from "../lib/song";
 import { buildTake, liveMarks, type Take } from "../lib/take";
 import { GradeTotals, LatestFeedback } from "./feedback";
 import { FreeReview } from "./free-review";
@@ -15,6 +15,7 @@ import { Icon } from "./icon";
 import { PadControls } from "./pad-controls";
 import { usePadSession } from "./pad-provider";
 import { Score, type ScoreView } from "./score";
+import { useScoreSelection } from "./score-selection";
 import { TakeReport } from "./take-report";
 
 export function Practice({ song, free = false }: { song: Song; free?: boolean }) {
@@ -41,6 +42,40 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   const reportHeading = useRef<HTMLHeadingElement>(null);
   const playButton = useRef<HTMLButtonElement>(null);
   const restorePlayFocus = useRef(false);
+  const calibrating = !!session?.calibrating;
+  const finishing = taking.current && player.ended;
+  const scoreBusy = loading || calibrating || finishing;
+
+  const revealBar = useCallback((bar: number) => {
+    const viewport = scoreViewport.current;
+    if (!viewport) return;
+    if (bar === 0) viewport.scrollTop = 0;
+    else viewport.querySelector(`[data-measure="${bar + 1}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, []);
+
+  const seek = useCallback((bar: number, range?: BarRange) => {
+    if (scoreBusy) return;
+    pad.current?.reset();
+    taking.current = false;
+    player.seek(bar, range);
+    revealBar(bar);
+    refresh();
+  }, [player, revealBar, scoreBusy]);
+
+  const activateBar = useCallback((bar: number, extend: boolean) => {
+    const range = player.focus;
+    if (extend) {
+      const anchor = Math.min(range?.last ?? song.bars - 1, Math.floor(player.position.tick / player.measureLength));
+      const first = Math.min(anchor, bar);
+      seek(first, { first, last: Math.max(anchor, bar) });
+    } else {
+      seek(bar, range && bar >= range.first && bar <= range.last ? range : undefined);
+    }
+  }, [player, seek, song.bars]);
+
+  const { handlers, preview, gesture } = useScoreSelection(scoreViewport, !free && !reportOpen && !scoreBusy,
+    activateBar, range => seek(range.first, range));
 
   useEffect(() => {
     if (!session) return;
@@ -95,30 +130,31 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
     const draw = (now: number) => {
       const { tick, pass } = player.position;
       const countInBeat = player.countInBeat;
-      const bar = freeTake ? freeBarCount.current - 1 : Math.min(song.bars - 1, Math.floor(tick / player.measureLength));
+      const lastBar = player.focus?.last ?? song.bars - 1;
+      const bar = freeTake ? freeBarCount.current - 1 : Math.min(lastBar, Math.floor(tick / player.measureLength));
       const barChanged = bar !== active;
       const playhead = freeTake ? player.running ? bar * player.measureLength + tick : undefined : tick;
-      const measure = scoreView.current?.showPosition(playhead);
+      const measure = scoreView.current?.showPosition(playhead, freeTake ? undefined : lastBar);
       if (!player.running) {
         lastScrollTop = undefined;
         manualScrollAt = undefined;
-      } else if (measure && scoreViewport.current) {
+      } else if (!gesture.current && measure && scoreViewport.current) {
         followMeasure(now, scoreViewport.current, measure.element);
       }
       previousFrame = now;
-      progress.current?.style.setProperty("--progress", String(freeTake && !player.running ? 0 : tick / player.length));
+      progress.current?.style.setProperty("--progress", String(freeTake && !player.running ? 0 : player.progress));
       controller.advance(now);
       const takeStarted = !freeTake && player.running && countInBeat === undefined && controller.canScore && !taking.current;
       if (takeStarted) taking.current = true;
       if (freeTake && taking.current && !player.running && !player.ended) player.finish();
       if (taking.current && player.ended && controller.readyToReview(now)) {
         taking.current = false;
-        const events = controller.closeTake(!freeTake && tick === player.length);
+        const events = controller.closeTake(!freeTake && player.completed);
         if (freeTake) {
           freeTake.finish(pass);
           updateFreeScore();
         } else {
-          setReport(buildTake(song, events, { tick, pass }));
+          setReport(buildTake(song, events, { tick, pass }, { range: player.focus, startBar: player.takeStartBar }));
           setReportOpen(true);
         }
       }
@@ -141,7 +177,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
       player.dispose();
       pad.current = null;
     };
-  }, [player, song, freeTake, session]);
+  }, [player, song, freeTake, session, gesture]);
 
   useEffect(() => {
     if (reportOpen) reportHeading.current?.focus();
@@ -155,17 +191,16 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   }, [loading]);
 
   const controller = pad.current;
-  const calibrating = !!session?.calibrating;
   const { tick, pass } = player.position;
   const livePass = player.running || taking.current ? pass : undefined;
   const freeMeasures = useMemo(() => freeTake?.measures(emptyBars, livePass), [emptyBars, freeRevision, freeTake, livePass]);
   const freeBar = freeMeasures?.find(bar => bar.index === editingBar) ?? freeMeasures?.at(-1);
   useEffect(() => { freeBarCount.current = freeMeasures?.length ?? 1; }, [freeMeasures]);
-  const bar = freeMeasures?.length ?? Math.min(song.bars, Math.floor(tick / player.measureLength) + 1);
+  const focus = player.focus;
+  const bar = freeMeasures?.length ?? Math.min((focus?.last ?? song.bars - 1) + 1, Math.floor(tick / player.measureLength) + 1);
   const score = controller?.scorer.result(pass);
   const totals = score?.totals ?? emptyTotals;
   const marks = useMemo(() => liveMarks(song, controller?.scorer.feedback(pass) ?? []), [controller, pass, score, song]);
-  const finishing = taking.current && player.ended;
   const reviewingFree = !!freeBar && player.ended && !finishing && !loading;
   const selectedMeasure = reviewingFree && freeMeasures && freeBar ? freeMeasures.indexOf(freeBar) + 1 : undefined;
   useEffect(() => {
@@ -201,7 +236,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
         controller?.reset();
         taking.current = false;
         restorePlayFocus.current = true;
-        if (scoreViewport.current) scoreViewport.current.scrollTop = 0;
+        revealBar(player.focus?.first ?? 0);
       }
       if (freeTake) {
         freeTake.clear();
@@ -251,10 +286,22 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
       <div className="progress" aria-hidden="true"><div ref={progress} /></div>
     </header>
     {reportOpen && report ? <TakeReport song={song} take={report} /> :
-      <div className="score-viewport" ref={scoreViewport}>
-        <Score ref={scoreView} song={song} length={player.measureLength} marks={marks}
-          transcription={freeMeasures} selectedMeasure={selectedMeasure}
-          showFinal={!free || (player.ended && !finishing)} />
+      <div className="practice-score">
+        {!free && <div className="practice-focus practice-width">
+          <p role="status">{focus ? focus.first === focus.last
+            ? t("practice.focusBar", { bar: focus.first + 1 })
+            : t("practice.focusBars", { first: focus.first + 1, last: focus.last + 1 })
+            : t("practice.focusHelp")}</p>
+          <span className="visually-hidden" id="practice-focus-help">{t("practice.focusKeyboard")}</span>
+          {focus && <button className="small-button" disabled={scoreBusy} onClick={() => seek(0)}>{t("practice.clearFocus")}</button>}
+        </div>}
+        <div className={free ? "score-viewport" : "score-viewport interactive-score"} ref={scoreViewport} {...handlers}
+          onContextMenu={event => { if (gesture.current?.touch) event.preventDefault(); }}>
+          <Score ref={scoreView} song={song} length={player.measureLength} marks={marks}
+            transcription={freeMeasures} selectedMeasure={selectedMeasure}
+            focus={preview ?? focus} onBarActivate={free ? undefined : activateBar} barActionsDisabled={scoreBusy}
+            showFinal={!free || (player.ended && !finishing)} />
+        </div>
       </div>}
     {reviewingFree && freeTake && freeMeasures && freeBar && <FreeReview
       bars={freeMeasures} bar={freeBar} canUndo={freeTake.canUndo} selectBar={setEditingBar}

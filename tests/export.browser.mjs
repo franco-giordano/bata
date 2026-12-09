@@ -565,6 +565,129 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
   }
 });
 
+test("dragging across bars limits playback, looping and the scored take", { timeout: 15000 }, async () => {
+  const page = await browser.newPage({ locale: "en", viewport: { width: 1280, height: 820 } });
+  try {
+    await installMidiFixture(page, { mappings: { 38: "snare" } });
+    await page.addInitScript(() => {
+      window.clicks = [];
+      const oscillatorStart = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (time) {
+        window.clicks.push(this.frequency.value);
+        return oscillatorStart.call(this, time);
+      };
+      const sampleStart = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (time) {
+        window.firstSound ??= { time, context: this.context };
+        return sampleStart.call(this, time);
+      };
+    });
+    await page.goto(`${siteUrl}practice/reading-a/`);
+    const score = page.locator(".score-viewport");
+    const active = bar => score.locator(`[data-measure="${bar}"][data-active]`);
+    const jump = bar => score.getByRole("button", { name: `Go to bar ${bar}`, exact: true });
+    await jump(6).click();
+    await active(6).waitFor();
+    const from = await jump(5).boundingBox();
+    const to = await jump(4).boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await page.getByText("Focus: bars 4–5", { exact: true }).waitFor();
+    await active(4).waitFor();
+    assert.deepEqual(await score.locator("[data-focused-bar]").evaluateAll(bars => bars.map(bar => bar.dataset.measure)), ["4", "5"]);
+
+    const bpm = page.getByRole("spinbutton", { name: "BPM" });
+    await bpm.fill("240");
+    await bpm.press("Enter");
+    const loop = page.getByRole("button", { name: "Loop" });
+    const play = page.getByRole("button", { name: "Play", exact: true });
+    await loop.click();
+    await play.click();
+    await page.waitForFunction(() => window.firstSound?.context.getOutputTimestamp().performanceTime > 0);
+    await page.evaluate(() => {
+      const { context, time } = window.firstSound;
+      const stamp = context.getOutputTimestamp();
+      const expected = stamp.performanceTime + (time + .25 - stamp.contextTime) * 1000;
+      setTimeout(() => window.midiData([0x99, 38, 95], expected), expected + 15 - performance.now());
+    });
+    await active(4).waitFor();
+    await active(5).waitFor();
+    await page.getByText("Pass 2", { exact: true }).waitFor();
+    await active(4).waitFor();
+    await loop.click();
+    const report = page.locator(".take-report");
+    await report.waitFor();
+    assert.deepEqual(await page.evaluate(() => window.clicks), Array.from({ length: 5 }, () => [1400, 950, 950, 950]).flat());
+    await report.getByRole("combobox").selectOption({ label: "1" });
+    for (const pane of ["Exercise", "Your performance"]) {
+      const bars = report.getByRole("region", { name: pane }).locator("[data-measure]");
+      await bars.last().waitFor();
+      assert.deepEqual(await bars.evaluateAll(items => items.map(bar => bar.dataset.measure)), ["4", "5"]);
+    }
+    assert.equal(await report.locator('.totals > [data-grade="onTime"] dd').textContent(), "1");
+
+    await page.getByRole("button", { name: "Return to practice" }).click();
+    await jump(5).click();
+    await active(5).waitFor();
+    await play.click();
+    await jump(2).click();
+    await active(2).waitFor();
+    assert.equal(await score.locator("[data-focused-bar]").count(), 0);
+    assert.ok(await page.getByRole("button", { name: "Pause", exact: true }).isVisible());
+    await jump(4).press("Shift+Enter");
+    await page.getByText("Focus: bars 2–4", { exact: true }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test("touching a bar seeks, holding and dragging focuses, and a quick swipe scrolls", { timeout: 10000 }, async () => {
+  const page = await browser.newPage({ locale: "en", viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  page.setDefaultTimeout(3500);
+  try {
+    await page.goto(`${siteUrl}practice/reading-a/`);
+    const score = page.locator(".score-viewport");
+    const bar3 = score.getByRole("button", { name: "Go to bar 3", exact: true });
+    await bar3.tap();
+    await score.locator('[data-measure="3"][data-active]').waitFor();
+    const from = await bar3.boundingBox();
+    const x = Math.round(from.x + from.width / 2);
+    const y = Math.round(from.y + from.height / 2);
+    const client = await page.context().newCDPSession(page);
+    const touch = (type, at) => client.send("Input.dispatchTouchEvent", {
+      type, touchPoints: at === undefined ? [] : [{ x, y: at }],
+    });
+    await touch("touchStart", y);
+    await score.locator('[data-measure="3"][data-focused-bar]').waitFor();
+    await touch("touchMove", y - 75);
+    await touch("touchMove", y - 150);
+    await score.locator('[data-measure="2"][data-focused-bar]').waitFor();
+    await touch("touchEnd");
+    await page.getByText("Focus: bars 2–3", { exact: true }).waitFor();
+    await score.locator('[data-measure="2"][data-active]').waitFor();
+
+    await score.evaluate(element => {
+      element.addEventListener("scrollend", () => { element.dataset.swipeEnded = "true"; }, { once: true });
+    });
+    await touch("touchStart", y);
+    for (const distance of [40, 90, 150, 220]) await touch("touchMove", y - distance);
+    await touch("touchEnd");
+    await page.waitForFunction(() => {
+      const viewport = document.querySelector(".score-viewport");
+      return viewport.scrollTop > 40 && viewport.dataset.swipeEnded === "true";
+    });
+    assert.ok(await page.getByText("Focus: bars 2–3", { exact: true }).isVisible());
+    await page.getByRole("button", { name: "Clear focus" }).tap();
+    await page.getByText(/Drag across bars to focus/).waitFor();
+    await score.locator('[data-measure="1"][data-active]').waitFor();
+    assert.equal(await score.locator("[data-focused-bar]").count(), 0);
+  } finally {
+    await page.close();
+  }
+});
+
 test("top-right MIDI settings and the same MIDI connection work across library, lesson and free mode", { timeout: 20000 }, async () => {
   const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
   try {

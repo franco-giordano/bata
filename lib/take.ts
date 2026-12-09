@@ -1,5 +1,5 @@
 import { emptyTotals, type Feedback, type Grade, type SongPosition, type Totals } from "./scoring";
-import { measureTicks, type Hit, type Instrument, type Song } from "./song";
+import { measureTicks, type BarRange, type Hit, type Instrument, type Song } from "./song";
 
 export const noteMarkKey = (tick: number, instrument: Hit["instrument"]) => `${tick}:${instrument}`;
 
@@ -23,6 +23,7 @@ export interface TakeBar {
 
 export interface TakePass {
   pass: number;
+  firstBar: number;
   bars: TakeBar[];
   totals: Totals;
 }
@@ -41,16 +42,21 @@ export function liveMarks(song: Song, feedback: readonly Feedback[]): ScoreMark[
   });
 }
 
-export function buildTake(song: Song, log: readonly Feedback[], end: SongPosition): Take {
+export function buildTake(song: Song, log: readonly Feedback[], end: SongPosition, {
+  range, startBar = range?.first ?? 0,
+}: { range?: BarRange; startBar?: number } = {}): Take {
   const length = measureTicks(song.ppqn, song.timeSignature);
+  const rangeStart = range?.first ?? 0;
+  const rangeEnd = range?.last ?? song.bars - 1;
   const playedInstruments = new Set(log.flatMap(feedback => feedback.played ? [feedback.instrument] : []));
   const passes = new Map<number, TakePass>();
   function getPass(pass: number) {
     let result = passes.get(pass);
     if (!result) {
-      const count = pass < end.pass ? song.bars :
-        pass > end.pass ? 1 : Math.min(song.bars, Math.floor(end.tick / length) + 1);
-      result = { pass, totals: { ...emptyTotals }, bars: Array.from({ length: count }, () => ({
+      const firstBar = pass === 0 ? startBar : rangeStart;
+      const lastBar = pass < end.pass ? rangeEnd :
+        pass > end.pass ? firstBar : Math.min(rangeEnd, Math.floor(end.tick / length));
+      result = { pass, firstBar, totals: { ...emptyTotals }, bars: Array.from({ length: lastBar - firstBar + 1 }, () => ({
         events: [], totals: { ...emptyTotals },
       })) };
       passes.set(pass, result);
@@ -64,7 +70,7 @@ export function buildTake(song: Song, log: readonly Feedback[], end: SongPositio
     if (tick === undefined) continue;
     const pass = getPass(feedback.pass);
     const bar = Math.floor(tick / length);
-    const bucket = pass.bars[bar];
+    const bucket = pass.bars[bar - pass.firstBar];
     if (!bucket || !playedInstruments.has(feedback.instrument)) continue;
     // Matched hits follow the target rhythm. Extras are written to the nearest
     // sixteenth within their measure while the report keeps the original onset.

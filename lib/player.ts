@@ -1,7 +1,7 @@
 import { audioTime, scheduleClick } from "./audio";
 import { ticksToSeconds, TransportClock } from "./clock";
 import { hitWindow, type SongPosition, type Target } from "./scoring";
-import { instruments, measureTicks, songTicks, type Instrument, type Song } from "./song";
+import { instruments, measureTicks, songTicks, type BarRange, type Instrument, type Song } from "./song";
 
 const lookahead = 0.4;
 const clockEpsilon = 0.0000001;
@@ -32,6 +32,11 @@ export class Player {
   private samples?: Record<Instrument, AudioBuffer>;
   private loading?: Promise<void>;
   private timeline?: TransportClock;
+  private range?: BarRange;
+  private firstHit = 0;
+  private endHit: number;
+  private firstBar = 0;
+  private scoringSince = -Infinity;
   private startTick = 0;
   private startTime = 0;
   private endTick = Infinity;
@@ -50,10 +55,19 @@ export class Player {
     this.bpm = song.bpm;
     this.length = songTicks(song);
     this.measureLength = measureTicks(song.ppqn, song.timeSignature);
+    this.endHit = song.hits.length;
   }
 
+  private get rangeStart() { return (this.range?.first ?? 0) * this.measureLength; }
+  private get rangeEnd() { return this.range ? (this.range.last + 1) * this.measureLength : this.length; }
+  private get rangeLength() { return this.rangeEnd - this.rangeStart; }
+
+  get focus() { return this.range; }
+  get takeStartBar() { return this.firstBar; }
+  get progress() { return (this.position.tick - this.rangeStart) / this.rangeLength; }
   get targets(): readonly Target[] { return this.scheduled; }
   get ended() { return !!this.finished; }
+  get completed() { return this.finished?.position.tick === this.rangeEnd; }
   get paused() { return this.pausedAt !== undefined && !this.finished; }
 
   get countInBeat() {
@@ -66,10 +80,13 @@ export class Player {
   get scoringCutoff() { return this.finished?.cutoff ?? this.pausedAt; }
 
   get position() {
-    const tick = this.currentTick();
-    const pass = Math.max(0, Math.floor(tick / this.length));
-    if (this.finished) return this.finished.position;
-    return { tick: tick % this.length, pass };
+    return this.finished?.position ?? this.songPosition(this.currentTick());
+  }
+
+  // The clock runs from the start of the range. Scores use the original song ticks.
+  private songPosition(tick: number): SongPosition {
+    const pass = Math.max(0, Math.floor(tick / this.rangeLength));
+    return { pass, tick: this.rangeStart + (tick - pass * this.rangeLength) };
   }
 
   audioTime(performanceMs: number) {
@@ -78,10 +95,9 @@ export class Player {
 
   scoringPositionAt(time: number): SongPosition | undefined {
     if (!(this.running || this.scoringCutoff !== undefined) || !this.timeline ||
-        time < this.startTime - hitWindow || time >= (this.scoringCutoff ?? this.timeline.timeAt(this.endTick))) return;
-    const tick = this.timeline.tickAt(time, this.metronomeOnly);
-    const pass = Math.max(0, Math.floor(tick / this.length));
-    return { pass, tick: tick - pass * this.length };
+        time < Math.max(this.scoringSince, this.startTime - hitWindow) ||
+        time >= (this.scoringCutoff ?? this.timeline.timeAt(this.endTick))) return;
+    return this.songPosition(this.timeline.tickAt(time, this.metronomeOnly));
   }
 
   private currentTick() {
@@ -122,23 +138,51 @@ export class Player {
       await this.loading;
     }
     if (generation !== this.generation) return;
-    if (this.finished || fromStart) this.heldTick = 0;
+    if (this.finished || fromStart) {
+      this.heldTick = 0;
+      this.firstBar = this.range?.first ?? 0;
+    }
     this.discard(() => true);
     this.cancelClicks();
     this.finished = undefined;
     this.pausedAt = undefined;
+    this.startRunning(context.currentTime);
+  }
+
+  seek(bar: number, range?: BarRange) {
+    const countIn = this.countInBeat !== undefined;
+    const running = this.running;
+    this.pause();
+    this.discard(() => true);
+    this.range = range;
+    this.firstHit = this.hitAtOrAfter(this.rangeStart);
+    this.endHit = this.hitAtOrAfter(this.rangeEnd);
+    this.firstBar = bar;
+    this.heldTick = bar * this.measureLength - this.rangeStart;
+    this.finished = undefined;
+    this.pausedAt = undefined;
+    this.timeline = undefined;
+    this.scoringSince = this.audioTime(performance.now());
+    if (running && this.context) this.startRunning(this.context.currentTime, countIn);
+  }
+
+  private endOfPass(tick: number) {
+    return (Math.floor(tick / this.rangeLength) + 1) * this.rangeLength;
+  }
+
+  private startRunning(now: number, countIn?: boolean) {
     this.startTick = this.heldTick;
-    this.endTick = this.metronomeOnly || this.loop ? Infinity : (Math.floor(this.startTick / this.length) + 1) * this.length;
-    this.startPlaybackClock(context.currentTime);
+    this.endTick = this.metronomeOnly || this.loop ? Infinity : this.endOfPass(this.startTick);
+    this.startPlaybackClock(now, countIn);
     this.running = true;
     this.timer = setInterval(() => this.schedule(), 25);
     this.schedule();
   }
 
-  private startPlaybackClock(now: number) {
+  private startPlaybackClock(now: number, countIn = !this.metronomeOnly) {
     this.startTime = now + .055;
     this.countIn = undefined;
-    if (!this.metronomeOnly) {
+    if (countIn) {
       const [beats] = this.song.timeSignature;
       const beatTicks = this.measureLength / beats;
       const beatSeconds = ticksToSeconds(beatTicks, this.bpm, this.song.ppqn);
@@ -170,7 +214,7 @@ export class Player {
     const cutoff = this.pausedAt ?? this.audioTime(performance.now());
     if (this.running) this.heldTick = Math.min(this.endTick, this.timeline.tickAt(cutoff));
     this.running = false;
-    this.finished = { position: this.position, cutoff };
+    this.finished = { position: this.heldTick >= this.endTick ? this.endPosition() : this.position, cutoff };
     clearInterval(this.timer);
     this.stopScheduledAt(cutoff);
   }
@@ -203,15 +247,15 @@ export class Player {
   setLoop(loop: boolean) {
     this.loop = loop;
     if (!this.running) return;
-    this.endTick = loop ? Infinity : (Math.floor(this.currentTick() / this.length) + 1) * this.length;
-    this.discard(target => (target.pass + 1) * this.length > this.endTick);
+    this.endTick = loop ? Infinity : this.endOfPass(this.currentTick());
+    this.discard(target => (target.pass + 1) * this.rangeLength > this.endTick);
     if (!loop && this.timeline) {
       this.cancelClicks(this.timeline.timeAt(this.endTick));
       this.nextBeatTick = Math.min(this.nextBeatTick, this.endTick);
     }
-    if (!loop && this.pass * this.length >= this.endTick) {
-      this.pass = this.endTick / this.length;
-      this.pointer = 0;
+    if (!loop && this.pass * this.rangeLength >= this.endTick) {
+      this.pass = this.endTick / this.rangeLength;
+      this.pointer = this.firstHit;
     }
     this.schedule();
   }
@@ -233,12 +277,22 @@ export class Player {
     const beat = this.measureLength / this.song.timeSignature[0];
     this.nextBeatTick = Math.ceil(tick / beat) * beat;
     if (this.metronomeOnly) return;
-    const { hits } = this.song;
-    this.pass = Math.floor(tick / this.length);
-    const phase = tick - this.pass * this.length;
-    const index = hits.findIndex(hit => hit.tick >= phase);
-    this.pointer = index < 0 ? 0 : index;
-    if (index < 0) this.pass++;
+    this.pass = Math.floor(tick / this.rangeLength);
+    const phase = tick - this.pass * this.rangeLength;
+    this.pointer = this.hitAtOrAfter(this.rangeStart + phase);
+    if (this.pointer >= this.endHit) {
+      this.pointer = this.firstHit;
+      this.pass++;
+    }
+  }
+
+  private hitAtOrAfter(tick: number) {
+    const index = this.song.hits.findIndex(hit => hit.tick >= tick);
+    return index < 0 ? this.song.hits.length : index;
+  }
+
+  private endPosition(): SongPosition {
+    return { tick: this.rangeEnd, pass: this.endTick / this.rangeLength - 1 };
   }
 
   private discard(predicate: (target: Target) => boolean) {
@@ -257,9 +311,9 @@ export class Player {
     if (!this.samples) return;
     const { hits } = this.song;
     this.scheduled = this.scheduled.filter(target => target.time >= now - .8);
-    while (hits.length) {
+    while (this.firstHit < this.endHit) {
       const hit = hits[this.pointer];
-      const tick = this.pass * this.length + hit.tick;
+      const tick = this.pass * this.rangeLength + (hit.tick - this.rangeStart);
       const time = this.timeline.timeAt(tick);
       if (tick >= this.endTick || time > now + lookahead) break;
       if (time >= now - clockEpsilon) {
@@ -276,8 +330,8 @@ export class Player {
         });
       }
       this.pointer++;
-      if (this.pointer === hits.length) {
-        this.pointer = 0;
+      if (this.pointer === this.endHit) {
+        this.pointer = this.firstHit;
         this.pass++;
       }
     }
@@ -285,7 +339,7 @@ export class Player {
       this.heldTick = this.endTick;
       this.running = false;
       this.finished = {
-        position: { tick: this.length, pass: this.endTick / this.length - 1 },
+        position: this.endPosition(),
         cutoff: this.timeline.timeAt(this.endTick),
       };
       clearInterval(this.timer);

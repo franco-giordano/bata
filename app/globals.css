@@ -84,15 +84,26 @@ a { color: inherit; text-decoration: none; }
 .language-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .progress { position: absolute; inset: auto 0 0; height: 2px; background: var(--soft); }
 .progress > div { width: 100%; height: 100%; background: var(--accent); transform: scaleX(var(--progress, 0)); transform-origin: left; }
+.practice-score { display: flex; flex-direction: column; min-height: 0; }
+.practice-focus { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; }
+.practice-focus p { color: var(--muted); font-size: 12px; }
+.practice-focus .small-button { min-height: 32px; font-size: 12px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .score-viewport { overflow: auto; overflow-anchor: none; scrollbar-gutter: stable; }
+.interactive-score { user-select: none; -webkit-touch-callout: none; }
 .sheet { width: min(100% - 32px, 1120px); margin-inline: auto; padding-block: 16px 24px; }
 .sheet > p { color: var(--muted); font-size: 13px; }
 .sheet-row { position: relative; isolation: isolate; min-height: 150px; }
 .engraved-staff > svg { display: block; }
 .measure { position: absolute; inset-block: 0; pointer-events: none; }
-.measure[data-active]::before {
+.measure-notation, .measure-action { position: absolute; inset: 0; }
+.measure-action { pointer-events: auto; width: 100%; border: 0; padding: 0; background: transparent; }
+.measure-action:focus-visible { outline-offset: -3px; }
+.measure[data-active]::before, .measure[data-focused-bar]::before {
   content: ""; position: absolute; inset: 4px 1px; z-index: -1; background: #f2efe9;
 }
+.measure[data-focused-bar]::before { background: #f6e7df; box-shadow: inset 0 -2px #b87966; }
+.measure[data-focused-bar][data-active]::before { background: #f2dbd1; }
 .measure-caption {
   position: absolute; top: 3px; inset-inline: 6px;
   display: flex; align-items: baseline; gap: 7px; font-size: 11px;

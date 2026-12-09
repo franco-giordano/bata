@@ -9,6 +9,12 @@ export interface Hit {
 
 export type MeasureHits = Record<Instrument, Hit[]>;
 
+// Both ends are zero-based bar indices and are included in the range.
+export interface BarRange {
+  readonly first: number;
+  readonly last: number;
+}
+
 export interface MeasureCue {
   readonly section?: { readonly id?: string; readonly name: string; readonly bars: number };
   readonly fill?: string;
