@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "id": "stressed-out",
+  "title": "Stressed Out (Adaptation)",
+  "artist": "Twenty One Pilots",
+  "bpm": 85,
+  "ppqn": 1680,
+  "timeSignature": [
+    2,
+    4
+  ],
+  "patterns": {
+    "rest": [],
+    "intro-1": [
+      [0, "hihat", 72], [0, "kick", 96], [840, "hihat", 64], [840, "kick", 96],
+      [1680, "hihat", 72], [1680, "snare", 92], [2520, "hihat", 64]
+    ],
+    "intro-2": [
+      [0, "hihat", 72], [0, "kick", 96], [840, "hihat", 64],
+      [1680, "hihat", 72], [1680, "snare", 92], [2520, "hihat", 64]
+    ],
+    "intro-pickup": [
+      [0, "hihat", 78], [0, "kick", 96], [840, "hihat", 70],
+      [1680, "hihat", 78], [1680, "snare", 94], [2520, "hihat", 70], [2520, "kick", 96]
+    ],
+    "verse-a-1": [
+      [0, "hihat", 77], [0, "kick", 101], [840, "hihat", 64],
+      [1680, "hihat", 72], [1680, "snare", 100], [2520, "kick", 94]
+    ],
+    "verse-a-2": [
+      [0, "hihat", 77], [840, "hihat", 64], [840, "kick", 94],
+      [1680, "hihat", 72], [1680, "snare", 100]
+    ],
+    "verse-b-1": [
+      [0, "hihat", 77], [0, "kick", 101], [840, "hihat", 64],
+      [1680, "hihat", 72], [1680, "snare", 100]
+    ],
+    "verse-b-2": [
+      [0, "hihat", 77], [0, "kick", 94], [840, "hihat", 64],
+      [1680, "hihat", 72], [1680, "snare", 100], [2520, "kick", 94]
+    ],
+    "pre-chorus-1": [
+      [0, "kick", 96], [840, "hihat", 64],
+      [1680, "snare", 88], [2520, "hihat", 64]
+    ],
+    "pre-chorus-2": [
+      [0, "kick", 96], [840, "hihat", 64],
+      [1680, "snare", 88], [2520, "hihat", 64]
+    ],
+    "build-up": [
+      [0, "kick", 96], [840, "kick", 96],
+      [1680, "kick", 96], [2520, "kick", 96]
+    ],
+    "chorus-a-1": [
+      [0, "hihat", 87], [0, "kick", 96], [840, "kick", 96],
+      [1680, "hihat", 87], [1680, "snare", 102]
+    ],
+    "chorus-a-2": [
+      [0, "hihat", 87], [840, "kick", 96],
+      [1680, "hihat", 87], [1680, "snare", 102]
+    ],
+    "chorus-b-1": [
+      [0, "hihat", 83], [0, "kick", 96], [840, "hihat", 75],
+      [1680, "hihat", 83], [1680, "snare", 102], [2520, "hihat", 75]
+    ],
+    "chorus-b-2": [
+      [0, "hihat", 83], [0, "kick", 96], [840, "hihat", 75], [840, "kick", 96],
+      [1680, "hihat", 83], [1680, "snare", 102], [2520, "hihat", 75]
+    ],
+    "chorus-stop": [
+      [0, "hihat", 87], [0, "kick", 96],
+      [1680, "hihat", 87], [1680, "snare", 94], [2520, "kick", 96]
+    ],
+    "bridge-1": [
+      [0, "kick", 99],
+      [1680, "snare", 92], [2520, "kick", 99]
+    ],
+    "bridge-2": [
+      [840, "kick", 99],
+      [1680, "snare", 92]
+    ],
+    "bridge-lift-1": [
+      [0, "hihat", 79], [0, "kick", 99], [840, "hihat", 71], [840, "kick", 99],
+      [1680, "hihat", 79], [1680, "snare", 94], [2520, "hihat", 71], [2520, "snare", 94]
+    ],
+    "bridge-lift-2": [
+      [0, "hihat", 79], [0, "kick", 99], [840, "hihat", 71],
+      [1680, "hihat", 79], [1680, "snare", 94], [2520, "hihat", 71]
+    ],
+    "end": [
+      [0, "kick", 99]
+    ]
+  },
+  "bars": [
+    "intro-1", "intro-2", "intro-1", "intro-2", "intro-1", "intro-2", "intro-1", "intro-pickup",
+    "verse-a-1", "verse-a-2", "verse-b-1", "verse-b-2", "verse-a-1", "verse-a-2", "verse-b-1", "verse-b-2",
+    "verse-a-1", "verse-a-2", "verse-b-1", "verse-b-2",
+    "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2",
+    "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2", "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2",
+    "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2", "chorus-a-1", "chorus-a-2", "chorus-stop", "rest",
+    "intro-1", "intro-2", "intro-1", "intro-2", "intro-1", "intro-2", "intro-1", "intro-2",
+    "verse-a-1", "verse-a-2", "verse-b-1", "verse-b-2", "verse-a-1", "verse-a-2", "verse-b-1", "verse-b-2",
+    "verse-a-1", "verse-a-2", "verse-b-1", "verse-b-2", "intro-1", "intro-2", "intro-1", "intro-2",
+    "build-up",
+    "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2",
+    "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2", "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2",
+    "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2", "chorus-a-1", "chorus-a-2", "chorus-stop", "rest",
+    "bridge-1", "bridge-2", "bridge-1", "bridge-2", "bridge-1", "bridge-2", "bridge-1", "bridge-2",
+    "bridge-lift-1", "bridge-lift-2", "bridge-lift-1", "bridge-lift-2", "bridge-lift-1", "bridge-lift-2", "bridge-lift-1", "bridge-lift-2",
+    "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2", "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2",
+    "chorus-a-1", "chorus-a-2", "chorus-b-1", "chorus-b-2", "chorus-a-1", "chorus-a-2", "chorus-stop", "rest",
+    "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2",
+    "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2", "pre-chorus-1", "pre-chorus-2", "end", "rest"
+  ],
+  "sections": {
+    "1": { "id": "intro", "name": "Intro", "bars": 8 },
+    "9": { "id": "verse1", "name": "Verse 1", "bars": 12 },
+    "21": { "id": "pre-chorus1", "name": "Pre-chorus 1", "bars": 8 },
+    "29": { "id": "chorus1", "name": "Chorus 1", "bars": 16 },
+    "45": { "id": "interlude1", "name": "Interlude 1", "bars": 8 },
+    "53": { "id": "verse2", "name": "Verse 2", "bars": 16 },
+    "69": { "id": "build-up", "name": "Build-up", "bars": 1 },
+    "70": { "id": "pre-chorus2", "name": "Pre-chorus 2", "bars": 8 },
+    "78": { "id": "chorus2", "name": "Chorus 2", "bars": 16 },
+    "94": { "id": "break", "name": "Bridge", "bars": 16 },
+    "110": { "id": "chorus3", "name": "Chorus 3", "bars": 16 },
+    "126": { "id": "outro", "name": "Outro", "bars": 16 }
+  }
+}
