@@ -125,7 +125,6 @@
   "score": {
     "silence": "Silence",
     "reference": "Reference notes: {notes}",
-    "fill": "Fill {fill}",
     "section": "{name} · {count, plural, one {# bar} other {# bars}}",
     "hits": "{instrument}: {count, plural, one {# hit} other {# hits}}"
   },

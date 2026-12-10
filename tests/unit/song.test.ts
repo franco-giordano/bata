@@ -32,37 +32,32 @@ test("Fills Practice fits every single cell and ordered pair into the final beat
   assert.equal(lesson.bars, 42);
   assert.equal(lesson.bpm, 85);
   assert.deepEqual(lesson.timeSignature, [4, 4]);
-  assert.deepEqual(Object.entries(lesson.cues ?? {}).flatMap(([bar, cue]) =>
-    cue?.section ? [[Number(bar) + 1, cue.section.bars]] : []),
+  assert.deepEqual(Object.entries(lesson.sections ?? {}).map(([bar, section]) => [Number(bar) + 1, section?.bars]),
   [[1, 2], [3, 2], [5, 6], [11, 2], [13, 2], [15, 4], [19, 2], [21, 2], [23, 5], [28, 4], [32, 3], [35, 8]]);
 
-  const source = new Map([
-    ["A", "1111"], ["B", "1011"], ["C", "1110"], ["D", "1101"],
-  ]);
-  const played = new Set<string>();
+  const [a, b, c, d] = ["1111", "1011", "1110", "1101"];
+  const endings: Partial<Record<number, string[]>> = {
+    2: [c], 4: [a], 6: [b], 8: [a, d], 10: [c, b], 12: [d], 14: [c, a], 16: [b, d], 18: [a, a],
+    20: [d, a], 22: [c, c], 24: [d, b], 27: [a, c], 29: [b, c], 31: [b, a], 34: [d, d],
+    36: [a, b], 38: [b, b], 40: [c, d], 42: [d, c],
+  };
   const barLength = measureTicks(lesson.ppqn, lesson.timeSignature);
   for (const [index, bar] of bars.entries()) {
-    const fill = lesson.cues?.[index]?.fill;
-    if (!fill) {
+    const rhythms = endings[index + 1];
+    if (!rhythms) {
       assert.deepEqual(bar, groove);
       continue;
     }
-    assert.ok(!played.has(fill), `Repeated fill ${fill}`);
-    played.add(fill);
-    const rhythms = fill.split(" + ");
-    assert.ok(rhythms.length === 1 || rhythms.length === 2);
     const cutoff = barLength - rhythms.length * lesson.ppqn;
-    const snareTicks = rhythms.flatMap((cell, beat) =>
-      [...source.get(cell)!].flatMap((hit, step) =>
-        hit === "1" ? [cutoff + (beat + step / 4) * lesson.ppqn] : []));
+    const snareHits = rhythms.flatMap((cell, beat) =>
+      [...cell].flatMap((hit, step) =>
+        hit === "1" ? [{ tick: cutoff + (beat + step / 4) * lesson.ppqn, instrument: "snare", velocity: 89 }] : []));
     for (const instrument of instruments) {
       assert.deepEqual(bar[instrument].filter(hit => hit.tick < cutoff), groove[instrument].filter(hit => hit.tick < cutoff));
     }
-    assert.deepEqual(bar.snare.filter(hit => hit.tick >= cutoff).map(hit => hit.tick), snareTicks);
+    assert.deepEqual(bar.snare.filter(hit => hit.tick >= cutoff), snareHits);
     assert.ok([...bar.hihat, ...bar.kick].every(hit => hit.tick < cutoff));
   }
-  const cells = [...source.keys()];
-  assert.deepEqual(played, new Set([...cells, ...cells.flatMap(first => cells.map(second => `${first} + ${second}`))]));
 });
 
 const song: Song = {

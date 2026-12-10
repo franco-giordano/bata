@@ -319,9 +319,11 @@ test("the fill lesson is searchable and engraves the full arrangement on mobile"
     await score.getByRole("img", { name: /Compás 1\. Intro 1 · 2 compases/ }).waitFor();
     assert.equal(await score.locator("[data-measure]").count(), 42);
     assert.equal(await page.getByRole("spinbutton", { name: "BPM" }).inputValue(), "85");
-    await score.getByRole("img", { name: /Compás 2\. Fill C\. Hi-hat: 6 golpes, Redoblante: 4 golpes y Bombo: 3 golpes/ }).waitFor();
-    await score.getByRole("img", { name: /Compás 10\. Fill C \+ B\. Hi-hat: 4 golpes, Redoblante: 7 golpes y Bombo: 1 golpe/ }).waitFor();
-    assert.equal(await score.getByText(/^Fill /).count(), 0);
+    await score.getByRole("img", { name: "Compás 2. Hi-hat: 6 golpes, Redoblante: 4 golpes y Bombo: 3 golpes", exact: true }).waitFor();
+    await score.getByRole("img", { name: "Compás 10. Hi-hat: 4 golpes, Redoblante: 7 golpes y Bombo: 1 golpe", exact: true }).waitFor();
+    assert.equal(await score.getByRole("img", { name: /\. Fill [A-D]\b/ }).count(), 0);
+    await score.getByRole("img", { name: /Compás 11\. Estribillo 1 · 2 compases/ }).waitFor();
+    assert.ok(await score.getByText("Estribillo 1 · 2 compases", { exact: true }).isVisible());
     await score.getByRole("img", { name: /Compás 35\. Outro · 8 compases/ }).waitFor();
     const fillStaff = score.locator(".sheet-row").nth(9);
     await fillStaff.locator(".vf-notehead").first().waitFor({ state: "attached" });

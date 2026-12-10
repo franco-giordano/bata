@@ -14,10 +14,10 @@ const piece = {
   timeSignature: [3, 8],
   patterns: { groove: [[0, "kick", 100], [120, "snare", 75]] },
   bars: ["groove", [], [[15, "hihat", 60]], "groove"],
-  cues: { 3: { section: { name: "Ending", bars: 2 } }, 4: { fill: "A" } },
+  sections: { 3: { name: "Ending", bars: 2 } },
 };
 
-test("catalog discovers pieces in filename order and expands their local ticks and cues", t => {
+test("catalog discovers pieces in filename order and expands local ticks and section starts", t => {
   const directory = mkdtempSync(join(tmpdir(), "bata2-catalog-"));
   t.after(() => rmSync(directory, { recursive: true }));
   writeFileSync(join(directory, "02-second.json"), JSON.stringify({ ...piece, id: "second-piece" }));
@@ -31,8 +31,8 @@ test("catalog discovers pieces in filename order and expands their local ticks a
   assert.deepEqual(first.hits.map(({ tick, instrument, velocity }) => [tick, instrument, velocity]), [
     [0, "kick", 100], [120, "snare", 75], [375, "hihat", 60], [540, "kick", 100], [660, "snare", 75],
   ]);
-  assert.equal(first.cues?.[2]?.section?.name, "Ending");
-  assert.equal(first.cues?.[3]?.fill, "A");
+  assert.equal(first.sections?.[2]?.name, "Ending");
+  assert.equal(first.sections?.[3], undefined);
 
   writeFileSync(join(directory, "03-duplicate.json"), JSON.stringify(piece));
   assert.throws(() => loadCatalog(directory), /03-duplicate\.json: Duplicate song ID "new-piece" \(also in 01-first\.json\)/);
@@ -57,8 +57,8 @@ test("invalid piece data names the source file and offending field", t => {
     [{ bars: [[[-1, "kick", 100]]] }, /tick/],
     [{ bars: [[[0, "tom", 100]]] }, /instrument/],
     [{ bars: [[[0, "kick", 128]]] }, /velocity/],
-    [{ cues: { 5: { fill: "A" } } }, /cues\.5 bar/],
-    [{ cues: { 4: { section: { name: "Ending", bars: 2 } } } }, /section\.bars/],
+    [{ sections: { 5: { name: "Ending", bars: 1 } } }, /sections\.5 bar/],
+    [{ sections: { 4: { name: "Ending", bars: 2 } } }, /sections\.4\.bars/],
     [{ ppqnn: 120 }, /unknown field/],
   ];
   for (const [invalid, message] of cases) {

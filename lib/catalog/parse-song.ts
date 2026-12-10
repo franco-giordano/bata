@@ -1,4 +1,4 @@
-import { instruments, measureTicks, validateSong, type Hit, type MeasureCue, type Song } from "../music/song";
+import { instruments, measureTicks, validateSong, type Hit, type Song, type SongSection } from "../music/song";
 
 function fields(value: unknown, at: string, allowed?: readonly string[]): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -50,31 +50,24 @@ function parseHits(value: unknown, length: number, at: string): Hit[] {
   });
 }
 
-function parseCues(value: unknown, bars: number): Song["cues"] {
+function parseSections(value: unknown, bars: number): Song["sections"] {
   if (value === undefined) return;
-  const cues: Record<number, MeasureCue> = {};
-  for (const [key, entry] of Object.entries(fields(value, "cues"))) {
-    const at = `cues.${key}`;
+  const sections: Record<number, SongSection> = {};
+  for (const [key, entry] of Object.entries(fields(value, "sections"))) {
+    const at = `sections.${key}`;
     if (!/^[1-9][0-9]*$/.test(key)) throw new Error(`${at} must use a one-based bar number`);
     const bar = integer(Number(key), `${at} bar`, 1, bars);
-    const { section, fill } = fields(entry, at, ["section", "fill"]);
-    if (section === undefined && fill === undefined) throw new Error(`${at} requires a section or fill`);
-    const label = fill === undefined ? undefined : nonemptyText(fill, `${at}.fill`);
-    if (section === undefined) {
-      cues[bar - 1] = { fill: label };
-      continue;
-    }
-    const sectionFields = fields(section, `${at}.section`, ["id", "name", "bars"]);
-    const name = nonemptyText(sectionFields.name, `${at}.section.name`);
-    const count = integer(sectionFields.bars, `${at}.section.bars`, 1, bars - bar + 1);
-    const id = sectionFields.id === undefined ? undefined : nonemptyText(sectionFields.id, `${at}.section.id`);
-    cues[bar - 1] = { section: { id, name, bars: count }, fill: label };
+    const section = fields(entry, at, ["id", "name", "bars"]);
+    const id = section.id === undefined ? undefined : nonemptyText(section.id, `${at}.id`);
+    const name = nonemptyText(section.name, `${at}.name`);
+    const count = integer(section.bars, `${at}.bars`, 1, bars - bar + 1);
+    sections[bar - 1] = { id, name, bars: count };
   }
-  return cues;
+  return sections;
 }
 
 export function parseSong(value: unknown): Song {
-  const data = fields(value, "song", ["version", "id", "title", "artist", "bpm", "ppqn", "timeSignature", "patterns", "bars", "cues"]);
+  const data = fields(value, "song", ["version", "id", "title", "artist", "bpm", "ppqn", "timeSignature", "patterns", "bars", "sections"]);
   if (data.version !== 1) throw new Error("Unsupported song version, expected 1");
   const id = nonemptyText(data.id, "id");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error("id must be a lowercase URL slug");
@@ -103,5 +96,5 @@ export function parseSong(value: unknown): Song {
     return localHits.map(hit => ({ ...hit, tick: index * length + hit.tick }));
   });
 
-  return validateSong({ id, title, artist, bpm, ppqn, timeSignature, bars, hits, cues: parseCues(data.cues, bars) });
+  return validateSong({ id, title, artist, bpm, ppqn, timeSignature, bars, hits, sections: parseSections(data.sections, bars) });
 }

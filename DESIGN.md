@@ -19,7 +19,7 @@ Use **Hubot Sans** for titles and the BPM input, **Commissioner** for body copy 
 
 The library uses a sticky header and a fluid list. Practice uses a viewport-height grid with the header above an independently scrolling score and the transport pinned below it. Content has 16 px side gutters and a maximum width of 1120 px. The notation reflows into rows sized to the viewport. The take review stacks the exercise and performance scores on narrow screens and places them side by side on wider screens.
 
-Use flat paper surfaces, 1 px rules, and modest corner radii. Transport and header controls stay compact on narrow screens. Focusable controls use a visible outline. Keep section names visible above the affected measures and include note summaries and fill cues in the accessible measure descriptions.
+Use flat paper surfaces, 1 px rules, and modest corner radii. Transport and header controls stay compact on narrow screens. Focusable controls use a visible outline. Show section names at the start of each section and include them alongside the note summaries in accessible measure descriptions.
 
 ## Motion and interaction
 

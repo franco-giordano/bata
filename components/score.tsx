@@ -169,14 +169,12 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
     <div className="engraved-staff" ref={host} />
     {measures.map(({ bar, x, width, hits }, index) => {
       const barNumber = bar + barOffset + 1;
-      const cue = song.cues?.[bar];
-      const sectionData = cue?.section;
+      const sectionData = song.sections?.[bar];
       const sectionKey = sectionData?.id ? `sections.${sectionData.id}` : undefined;
       const section = sectionData && t("score.section", {
         name: sectionKey && t.has(sectionKey) ? t(sectionKey) : sectionData.name,
         count: sectionData.bars,
       });
-      const fill = cue?.fill && t("score.fill", { fill: cue.fill });
       const notes: string[] = [];
       const referenceNotes: string[] = [];
       for (const instrument of instruments) {
@@ -184,7 +182,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
         const labels = referenceInstruments?.has(instrument) ? referenceNotes : notes;
         labels.push(t("score.hits", { instrument: t(`instruments.${instrument}`), count: hits[instrument].length }));
       }
-      const label = [t("bar.label", { bar: barNumber }), section, fill,
+      const label = [t("bar.label", { bar: barNumber }), section,
         notes.length ? format.list(notes) : !referenceNotes.length && t("score.silence"),
         referenceNotes.length && t("score.reference", { notes: format.list(referenceNotes) })].filter(Boolean).join(". ");
       return <div className="measure" key={bar} data-measure={barNumber} style={{ left: x, width }}
