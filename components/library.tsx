@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "./icon";
 import { PadControls } from "./pad-controls";
-import type { Song } from "../lib/song";
+import type { Song } from "../lib/music/song";
 import { useTranslations } from "use-intl";
 import { LanguageSelect } from "./language-provider";
 
-const meterOf = (song: Song) => song.timeSignature.join("/");
+type LibrarySong = Pick<Song, "id" | "title" | "artist" | "timeSignature" | "bars" | "bpm">;
+
+const meterOf = (song: LibrarySong) => song.timeSignature.join("/");
 const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function Library({ songs }: { songs: readonly Song[] }) {
+export function Library({ songs }: { songs: readonly LibrarySong[] }) {
   const t = useTranslations();
-  const titleOf = (song: Song) => t.has(`songs.${song.id}`) ? t(`songs.${song.id}`) : song.title;
+  const titleOf = (song: LibrarySong) => t.has(`songs.${song.id}`) ? t(`songs.${song.id}`) : song.title;
   const [query, setQuery] = useState("");
   const [meter, setMeter] = useState("");
   const meters = [...new Set(songs.map(meterOf))];

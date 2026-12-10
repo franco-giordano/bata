@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { catalog } from "../lib/catalog";
-import { emptyTotals, Scorer } from "../lib/scoring";
-import { buildTake, liveMarks } from "../lib/take";
+import { getCatalog } from "../../lib/catalog/catalog";
+import { emptyTotals, Scorer } from "../../lib/practice/scoring";
+import { buildTake, liveMarks } from "../../lib/practice/take";
+
+const catalog = getCatalog();
 
 test("a take records target, performed timing and velocity across the loop", () => {
   const song = catalog[0];

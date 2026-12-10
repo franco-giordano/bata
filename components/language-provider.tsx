@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { IntlProvider, useTranslations } from "use-intl";
-import { browserLocale, languageStorageKey, messages, type Locale } from "../lib/i18n";
+import { browserLocale, languageStorageKey, messages, type Locale } from "../messages/index";
 import { Icon } from "./icon";
 
 type LanguageChoice = Locale | "browser";

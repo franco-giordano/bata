@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ticksToSeconds, TransportClock } from "../lib/clock";
-import { FreeTake } from "../lib/free-take";
-import { MIDI_PROFILE, controlKey, midiControl, type Control, type InputHit, type PadInput } from "../lib/input";
-import { PadPractice } from "../lib/pad-practice";
-import { PadSession } from "../lib/pad-session";
-import { automatic, freeBarTicks, freePpqn, tickNumber, tupletRatios, type NoteValue } from "../lib/rhythm";
-import type { Instrument } from "../lib/song";
+import { ticksToSeconds, TransportClock } from "../../lib/audio/clock";
+import { FreeTake } from "../../lib/practice/free-take";
+import { MIDI_PROFILE, controlKey, midiControl, type Control, type InputHit, type PadInput } from "../../lib/devices/input";
+import { PadPractice } from "../../lib/practice/pad-practice";
+import { PadSession } from "../../lib/devices/pad-session";
+import { automatic, freeBarTicks, freePpqn, tickNumber, tupletRatios, type NoteValue } from "../../lib/music/rhythm";
+import type { Instrument } from "../../lib/music/song";
 
 function record(take: FreeTake, tick: number, instrument: Instrument = "snare", velocity = 90) {
   const pass = Math.max(0, Math.floor(tick / freeBarTicks));

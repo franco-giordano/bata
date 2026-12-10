@@ -1,5 +1,5 @@
 import { emptyTotals, type Feedback, type Grade, type SongPosition, type Totals } from "./scoring";
-import { measureTicks, type BarRange, type Hit, type Instrument, type Song } from "./song";
+import { measureTicks, type BarRange, type Hit, type Instrument, type Song } from "../music/song";
 
 export const noteMarkKey = (tick: number, instrument: Hit["instrument"]) => `${tick}:${instrument}`;
 

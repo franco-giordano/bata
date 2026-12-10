@@ -1,9 +1,9 @@
 import { useTranslations } from "use-intl";
 import { useState } from "react";
-import type { TranscribedBar } from "../lib/free-take";
+import type { TranscribedBar } from "../lib/practice/free-take";
 import { automatic, editGrid, freePpqn, noteValues, tickNumber, tupletRatios, tupletValues,
-  type NoteValue, type Reading, type ScoreTick } from "../lib/rhythm";
-import { instruments, type Instrument } from "../lib/song";
+  type NoteValue, type Reading, type ScoreTick } from "../lib/music/rhythm";
+import { instruments, type Instrument } from "../lib/music/song";
 
 function beatLabel(tick: ScoreTick) {
   const position = tickNumber(tick);

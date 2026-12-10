@@ -1,7 +1,7 @@
 import { useTranslations } from "use-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { instruments, measureTicks, type Hit, type Song } from "../lib/song";
-import { noteMarkKey, type ScoreMark, type Take } from "../lib/take";
+import { instruments, measureTicks, type Hit, type Song } from "../lib/music/song";
+import { noteMarkKey, type ScoreMark, type Take } from "../lib/practice/take";
 import { GradeTotals } from "./feedback";
 import { Score } from "./score";
 
@@ -36,7 +36,7 @@ export function TakeReport({ song, take }: { song: Song; take: Take }) {
     const end = start + bars * length;
     const expected = song.hits.filter(hit => hit.tick >= start && hit.tick < end)
       .map(hit => ({ ...hit, tick: hit.tick - start }));
-    const cues = Array.from({ length: bars }, (_, index) => song.cues?.[firstBar + index]);
+    const sections = Array.from({ length: bars }, (_, index) => song.sections?.[firstBar + index]);
     const performed: Hit[] = expected.filter(hit => referenceInstruments.has(hit.instrument));
     const written = new Set(events.flatMap(({ feedback, writtenTick }) =>
       writtenTick !== undefined && feedback.grade !== "extra" ? [noteMarkKey(writtenTick, feedback.instrument)] : []));
@@ -60,8 +60,8 @@ export function TakeReport({ song, take }: { song: Song; take: Take }) {
     }
 
     return {
-      exercise: { ...song, bars, cues, hits: expected },
-      performance: { ...song, bars, cues, hits: performed.sort((a, b) => a.tick - b.tick) },
+      exercise: { ...song, bars, sections, hits: expected },
+      performance: { ...song, bars, sections, hits: performed.sort((a, b) => a.tick - b.tick) },
       exerciseMarks, performanceMarks,
     };
   }, [bars, firstBar, length, referenceInstruments, song, takeBars]);

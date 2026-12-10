@@ -1,12 +1,12 @@
 import { useFormatter, useTranslations } from "use-intl";
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import type { EngravedMeasure, MeasureLayout, Position } from "../lib/engraving";
-import type { TranscribedBar } from "../lib/free-take";
-import { tickNumber } from "../lib/rhythm";
-import { groupMeasures, instruments, type BarRange, type Instrument, type MeasureHits, type Song } from "../lib/song";
-import { noteMarkKey, type ScoreMark } from "../lib/take";
+import type { EngravedMeasure, MeasureLayout, Position } from "../lib/notation/engraving";
+import type { TranscribedBar } from "../lib/practice/free-take";
+import { tickNumber } from "../lib/music/rhythm";
+import { groupMeasures, instruments, type BarRange, type Instrument, type MeasureHits, type Song } from "../lib/music/song";
+import { noteMarkKey, type ScoreMark } from "../lib/practice/take";
 
-type EngraveRow = typeof import("../lib/engraving").engraveRow;
+type EngraveRow = typeof import("../lib/notation/engraving").engraveRow;
 
 interface MeasureView {
   element: HTMLDivElement;
@@ -82,7 +82,7 @@ export const Score = memo(function Score({
     const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
     if (sheet.current) observer.observe(sheet.current);
     let live = true;
-    void import("../lib/engraving").then(async ({ engraveRow }) => {
+    void import("../lib/notation/engraving").then(async ({ engraveRow }) => {
       await document.fonts.ready;
       if (live) setEngrave(() => engraveRow);
     }).catch(() => { if (live) setError(true); });
@@ -169,13 +169,12 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
     <div className="engraved-staff" ref={host} />
     {measures.map(({ bar, x, width, hits }, index) => {
       const barNumber = bar + barOffset + 1;
-      const cue = song.cues?.[bar];
-      const sectionData = cue?.section;
+      const sectionData = song.sections?.[bar];
+      const sectionKey = sectionData?.id ? `sections.${sectionData.id}` : undefined;
       const section = sectionData && t("score.section", {
-        name: sectionData.id ? t(`sections.${sectionData.id}`) : sectionData.name,
+        name: sectionKey && t.has(sectionKey) ? t(sectionKey) : sectionData.name,
         count: sectionData.bars,
       });
-      const fill = cue?.fill && t("score.fill", { fill: cue.fill });
       const notes: string[] = [];
       const referenceNotes: string[] = [];
       for (const instrument of instruments) {
@@ -183,7 +182,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
         const labels = referenceInstruments?.has(instrument) ? referenceNotes : notes;
         labels.push(t("score.hits", { instrument: t(`instruments.${instrument}`), count: hits[instrument].length }));
       }
-      const label = [t("bar.label", { bar: barNumber }), section, fill,
+      const label = [t("bar.label", { bar: barNumber }), section,
         notes.length ? format.list(notes) : !referenceNotes.length && t("score.silence"),
         referenceNotes.length && t("score.reference", { notes: format.list(referenceNotes) })].filter(Boolean).join(". ");
       return <div className="measure" key={bar} data-measure={barNumber} style={{ left: x, width }}

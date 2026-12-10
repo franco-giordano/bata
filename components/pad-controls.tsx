@@ -2,10 +2,10 @@
 
 import { useTranslations } from "use-intl";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { Calibration, CalibrationAudio } from "../lib/calibration";
-import { controlFromKey, midiControlParts, type Control } from "../lib/input";
-import { maxCorrectionMs } from "../lib/pad-session";
-import { instruments, type Instrument } from "../lib/song";
+import { Calibration, CalibrationAudio } from "../lib/devices/calibration";
+import { controlFromKey, midiControlParts, type Control } from "../lib/devices/input";
+import { maxCorrectionMs } from "../lib/devices/pad-session";
+import { instruments, type Instrument } from "../lib/music/song";
 import { Icon } from "./icon";
 import { usePadSession } from "./pad-provider";
 

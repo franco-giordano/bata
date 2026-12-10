@@ -1,5 +1,5 @@
 import { useFormatter, useTranslations } from "use-intl";
-import type { Feedback, Grade, Totals } from "../lib/scoring";
+import type { Feedback, Grade, Totals } from "../lib/practice/scoring";
 const symbols: Record<Grade, string> = {
   onTime: "✓", early: "‹", late: "›", missed: "×", extra: "+",
 };

@@ -1,6 +1,8 @@
 import { Library } from "../components/library";
-import { catalog } from "../lib/catalog";
+import { getCatalog } from "../lib/catalog/catalog";
 
 export default function Home() {
-  return <Library songs={catalog} />;
+  const songs = getCatalog().map(({ id, title, artist, timeSignature, bars, bpm }) =>
+    ({ id, title, artist, timeSignature, bars, bpm }));
+  return <Library songs={songs} />;
 }

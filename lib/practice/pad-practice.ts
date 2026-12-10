@@ -1,7 +1,7 @@
-import { controlFromKey, controlKey, inputWatermark, type InputHit } from "./input";
-import type { PadSession } from "./pad-session";
+import { controlFromKey, controlKey, inputWatermark, type InputHit } from "../devices/input";
+import type { PadSession } from "../devices/pad-session";
 import { Scorer, type SongPosition, type Target } from "./scoring";
-import { instruments, type Instrument } from "./song";
+import { instruments, type Instrument } from "../music/song";
 
 export interface PracticeClock {
   audioTime(performanceMs: number): number;

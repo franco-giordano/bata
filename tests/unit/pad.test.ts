@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Calibration, calibrationBeatMs } from "../lib/calibration";
-import { MIDI_PROFILE, controlKey, midiControl, midiControlParts, type Control, type InputHit, type InputStatus, type PadInput } from "../lib/input";
-import { PadPractice } from "../lib/pad-practice";
-import { PadSession, assignmentStorageKey, isInstrument, readSettings } from "../lib/pad-session";
-import { emptyTotals, Scorer, type Target } from "../lib/scoring";
+import { Calibration, calibrationBeatMs } from "../../lib/devices/calibration";
+import { MIDI_PROFILE, controlKey, midiControl, midiControlParts, type Control, type InputHit, type InputStatus, type PadInput } from "../../lib/devices/input";
+import { PadPractice } from "../../lib/practice/pad-practice";
+import { PadSession, assignmentStorageKey, isInstrument, readSettings } from "../../lib/devices/pad-session";
+import { emptyTotals, Scorer, type Target } from "../../lib/practice/scoring";
 const control = (note: number) => midiControl("Kit", 9, note);
 
 class FakeInput implements PadInput {

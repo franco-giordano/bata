@@ -15,9 +15,10 @@ export interface BarRange {
   readonly last: number;
 }
 
-export interface MeasureCue {
-  readonly section?: { readonly id?: string; readonly name: string; readonly bars: number };
-  readonly fill?: string;
+export interface SongSection {
+  readonly id?: string;
+  readonly name: string;
+  readonly bars: number;
 }
 
 export interface Song {
@@ -29,7 +30,7 @@ export interface Song {
   readonly bars: number;
   readonly ppqn: number;
   readonly hits: readonly Hit[];
-  readonly cues?: Readonly<Partial<Record<number, MeasureCue>>>;
+  readonly sections?: Readonly<Partial<Record<number, SongSection>>>;
 }
 
 export function measureTicks(ppqn: number, [numerator, denominator]: Song["timeSignature"]) {

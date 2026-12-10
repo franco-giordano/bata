@@ -1,8 +1,8 @@
-import { Annotation, Barline, Beam, Formatter, Fraction, Renderer, Stave, StaveNote, Stem, Tuplet, Voice, type Note } from "vexflow/bravura";
-import type { TranscribedBar } from "./free-take";
-import { freeBarTicks, freePpqn, tickNumber, type RhythmGroup } from "./rhythm";
-import { instruments, type Hit, type Instrument, type MeasureHits, type Song } from "./song";
-import { noteMarkKey } from "./take";
+import { Annotation, Barline, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveNote, Stem, Tuplet, Voice, type Note } from "vexflow/bravura";
+import type { TranscribedBar } from "../practice/free-take";
+import { freeBarTicks, freePpqn, tickNumber, type RhythmGroup } from "../music/rhythm";
+import { instruments, type Hit, type Instrument, type MeasureHits, type Song } from "../music/song";
+import { noteMarkKey } from "../practice/take";
 
 const staffHeight = 150;
 
@@ -34,6 +34,16 @@ const keys = { hihat: "g/5/x2", snare: "c/5", kick: "f/4" };
 const repeatLabels = { hihat: "HH", snare: "R", kick: "B" };
 const referenceStyle = { fillStyle: "#8a857d", strokeStyle: "#8a857d" };
 
+const shortestDuration = 128;
+const straightValues: { duration: number; dots: number; units: number }[] = [];
+for (let duration = 1; duration <= shortestDuration; duration *= 2) {
+  const units = shortestDuration / duration;
+  straightValues.push({ duration, dots: 0, units });
+  if (units >= 2) straightValues.push({ duration, dots: 1, units: units * 3 / 2 });
+  if (units >= 4) straightValues.push({ duration, dots: 2, units: units * 7 / 4 });
+}
+straightValues.sort((a, b) => b.units - a.units);
+
 function styleReferenceNotes({ notes, beams, tuplets }: {
   notes: EngravedNote[]; beams: Beam[]; tuplets: Tuplet[];
 }, referenceKeys: ReadonlySet<string>) {
@@ -43,6 +53,10 @@ function styleReferenceNotes({ notes, beams, tuplets }: {
     const noteKeys = note.getKeys();
     for (const [index, key] of noteKeys.entries()) {
       if (referenceKeys.has(key)) note.setKeyStyle(index, referenceStyle);
+    }
+    for (const dot of Dot.getDots(note)) {
+      const index = dot.getIndex();
+      if (index !== undefined && referenceKeys.has(noteKeys[index])) dot.setStyle(referenceStyle);
     }
     if (noteKeys.every(key => referenceKeys.has(key))) {
       referenceNotes.add(note);
@@ -63,16 +77,18 @@ function styleReferenceNotes({ notes, beams, tuplets }: {
   }
 }
 
-function writeNote(hits: readonly Hit[], duration: number, lower: boolean, wholeRest = false, restLine?: number) {
+function writeNote(hits: readonly Hit[], duration: number, lower: boolean, wholeRest = false, restLine?: number, dots = 0) {
   const noteKeys = [...new Set(hits.map(hit => keys[hit.instrument]))];
   const note = new StaveNote({
     clef: "percussion",
     keys: noteKeys.length ? noteKeys : ["b/4"],
     duration: hits.length ? String(duration) : `${duration}r`,
+    dots,
     stemDirection: lower ? Stem.DOWN : Stem.UP,
     alignCenter: wholeRest,
     restLine: hits.length || wholeRest ? undefined : restLine ?? (lower ? 0 : 3),
   });
+  for (let index = 0; index < dots; index++) Dot.buildAndAttach([note], { all: true });
   if (hits.length > noteKeys.length) {
     const label = instruments.flatMap(instrument => {
       const count = hits.filter(hit => hit.instrument === instrument).length;
@@ -86,7 +102,30 @@ function writeNote(hits: readonly Hit[], duration: number, lower: boolean, whole
   return note;
 }
 
-function writeVoice(hits: readonly Hit[], song: Song, length: number, lower: boolean, wholeRest: boolean) {
+function appendStraightSpan(notes: EngravedNote[], hits: readonly Hit[], position: number, span: number, wholeUnits: number,
+  beatValue: number, lower: boolean) {
+  const units = span * shortestDuration / wholeUnits;
+  if (!Number.isInteger(units)) {
+    const duration = Math.min(shortestDuration, 2 ** Math.ceil(Math.log2(wholeUnits / span)));
+    const note = writeNote(hits, duration, lower);
+    // Arbitrary subdivisions still need exact spacing for the transport playhead.
+    const ratio = new Fraction(span, wholeUnits).simplify().multiply(duration).simplify();
+    note.applyTickMultiplier(ratio.numerator, ratio.denominator);
+    notes.push({ tick: position / beatValue, note });
+    return;
+  }
+
+  for (let elapsed = 0; elapsed < units;) {
+    const { duration, dots, units: used } = straightValues.find(value => value.units <= units - elapsed)!;
+    const tick = (position + elapsed * wholeUnits / shortestDuration) / beatValue;
+    // A drum hit has a single attack. Rests show any remaining part of the span.
+    const note = writeNote(elapsed === 0 ? hits : [], duration, lower, false, undefined, dots);
+    notes.push({ tick, note });
+    elapsed += used;
+  }
+}
+
+export function writeGuidedVoice(hits: readonly Hit[], song: Song, length: number, lower: boolean, wholeRest: boolean) {
   const [beats, unit] = song.timeSignature;
   // Work in scaled integers so even a fractional beat boundary retains its
   // exact position relative to the song's integer hit ticks.
@@ -134,13 +173,7 @@ function writeVoice(hits: readonly Hit[], song: Song, length: number, lower: boo
         if (positions[0] !== start) positions.unshift(start);
         for (const [index, position] of positions.entries()) {
           const span = (positions[index + 1] ?? end) - position;
-          const duration = Math.min(128, 2 ** Math.ceil(Math.log2(wholeUnits / span)));
-          const note = writeNote(attacks.get(position) ?? [], duration, lower);
-          // A syncopated or mixed subdivision may span a nonstandard duration.
-          // Format from its exact fraction even when the notehead uses a standard value.
-          const ratio = new Fraction(span, wholeUnits).simplify().multiply(duration).simplify();
-          note.applyTickMultiplier(ratio.numerator, ratio.denominator);
-          notes.push({ tick: position / unit, note });
+          appendStraightSpan(notes, attacks.get(position) ?? [], position, span, wholeUnits, unit, lower);
         }
       }
     }
@@ -251,8 +284,8 @@ export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayou
 
     const upper = [...hits.hihat, ...hits.snare];
     const empty = !upper.length && !hits.kick.length;
-    const parts = transcription ? writeTranscription(transcription) : [writeVoice(upper, song, length, false, empty)];
-    if (!transcription && !empty) parts.push(writeVoice(hits.kick, song, length, true, false));
+    const parts = transcription ? writeTranscription(transcription) : [writeGuidedVoice(upper, song, length, false, empty)];
+    if (!transcription && !empty) parts.push(writeGuidedVoice(hits.kick, song, length, true, false));
     const voices = parts.map(({ voice }) => voice);
     const formatter = new Formatter().joinVoices(voices);
     formatter.formatToStave(voices, stave);

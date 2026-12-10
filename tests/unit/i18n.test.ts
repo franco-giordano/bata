@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse, TYPE } from "@formatjs/icu-messageformat-parser";
-import { browserLocale, messages } from "../lib/i18n";
+import { browserLocale, messages } from "../../messages/index";
 
 function catalogEntries(catalog: Record<string, Record<string, string>>) {
   return Object.entries(catalog).flatMap(([group, entries]) =>
