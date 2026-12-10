@@ -144,7 +144,8 @@
     "reading-f": "Lectura I — F",
     "reading-j": "Lectura I — J",
     "fills-practice": "Práctica de fills",
-    "free": "Modo libre"
+    "free": "Modo libre",
+    "californication": "Californication (Adaptación)"
   },
   "notes": {
     "1": "Redonda",
@@ -174,6 +175,15 @@
     "break": "Puente",
     "verse3": "Estrofa 3",
     "chorus3": "Estribillo 3",
-    "outro": "Outro"
+    "outro": "Outro",
+    "intro": "Intro",
+    "interlude3": "Interludio 3",
+    "interlude4": "Interludio 4",
+    "verse4": "Estrofa 4",
+    "verse5": "Estrofa 5",
+    "pre-chorus1": "Preestribillo 1",
+    "pre-chorus2": "Preestribillo 2",
+    "pre-chorus3": "Preestribillo 3",
+    "guitar-solo": "Solo de guitarra"
   }
 }

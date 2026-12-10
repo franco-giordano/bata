@@ -144,7 +144,8 @@
     "reading-f": "Reading I — F",
     "reading-j": "Reading I — J",
     "fills-practice": "Fills Practice",
-    "free": "Free practice"
+    "free": "Free practice",
+    "californication": "Californication (Adaptation)"
   },
   "notes": {
     "1": "Whole note",
@@ -174,6 +175,15 @@
     "break": "Bridge",
     "verse3": "Verse 3",
     "chorus3": "Chorus 3",
-    "outro": "Outro"
+    "outro": "Outro",
+    "intro": "Intro",
+    "interlude3": "Interlude 3",
+    "interlude4": "Interlude 4",
+    "verse4": "Verse 4",
+    "verse5": "Verse 5",
+    "pre-chorus1": "Pre-chorus 1",
+    "pre-chorus2": "Pre-chorus 2",
+    "pre-chorus3": "Pre-chorus 3",
+    "guitar-solo": "Guitar solo"
   }
 }

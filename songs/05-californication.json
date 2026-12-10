@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "id": "californication",
+  "title": "Californication (Adaptation)",
+  "artist": "Red Hot Chili Peppers",
+  "bpm": 97,
+  "ppqn": 1680,
+  "timeSignature": [
+    4,
+    4
+  ],
+  "patterns": {
+    "rest": [],
+    "intro": [
+      [0, "hihat", 68], [0, "kick", 86],
+      [1680, "hihat", 68],
+      [3360, "hihat", 68], [3360, "kick", 86],
+      [5040, "hihat", 68], [5040, "snare", 80]
+    ],
+    "verse-a": [
+      [0, "hihat", 80], [0, "kick", 96], [840, "hihat", 66],
+      [1680, "hihat", 76], [1680, "snare", 93], [2520, "hihat", 66],
+      [3360, "hihat", 80], [4200, "hihat", 68], [4200, "kick", 90],
+      [5040, "hihat", 76], [5040, "snare", 93], [5880, "hihat", 78]
+    ],
+    "verse-b": [
+      [0, "hihat", 80], [0, "kick", 96], [840, "hihat", 66], [840, "kick", 88],
+      [1680, "hihat", 76], [1680, "snare", 93], [2520, "hihat", 66],
+      [3360, "hihat", 80], [3360, "kick", 92], [4200, "hihat", 68],
+      [5040, "hihat", 76], [5040, "snare", 93], [5880, "hihat", 78]
+    ],
+    "pre-chorus": [
+      [0, "hihat", 83], [0, "kick", 96], [840, "hihat", 75],
+      [1680, "hihat", 83], [1680, "snare", 94], [2520, "hihat", 75], [2520, "kick", 96],
+      [3360, "hihat", 83], [3360, "kick", 96], [4200, "hihat", 75],
+      [5040, "hihat", 83], [5040, "snare", 94], [5880, "hihat", 75]
+    ],
+    "chorus-a": [
+      [0, "hihat", 86], [0, "kick", 96], [840, "kick", 96],
+      [1680, "hihat", 86], [1680, "snare", 101],
+      [3360, "hihat", 86], [3360, "kick", 96],
+      [5040, "hihat", 86], [5040, "snare", 101]
+    ],
+    "chorus-b": [
+      [0, "hihat", 86], [0, "kick", 96],
+      [1680, "hihat", 86], [1680, "snare", 101],
+      [3360, "hihat", 86], [3360, "kick", 96], [4200, "kick", 96],
+      [5040, "hihat", 86], [5040, "snare", 101]
+    ],
+    "solo": [
+      [0, "hihat", 73], [0, "kick", 96],
+      [1680, "hihat", 73], [1680, "snare", 88],
+      [3360, "hihat", 73], [3360, "kick", 96],
+      [5040, "hihat", 73], [5040, "snare", 88]
+    ],
+    "chorus-fill": [
+      [0, "hihat", 85], [0, "kick", 96],
+      [1680, "hihat", 85], [1680, "snare", 100],
+      [3360, "hihat", 85], [3360, "kick", 96],
+      [5040, "snare", 100], [5880, "snare", 100]
+    ],
+    "end": [
+      [0, "hihat", 92], [0, "kick", 103]
+    ]
+  },
+  "bars": [
+    "rest", "rest", "rest", "rest", "intro", "intro", "intro", "intro",
+    "verse-a", "verse-b", "verse-a", "verse-b", "verse-a", "verse-b",
+    "intro", "verse-a", "intro", "verse-a",
+    "verse-a", "verse-b", "verse-a", "verse-b", "verse-a", "verse-b",
+    "pre-chorus", "pre-chorus", "pre-chorus", "verse-b", "pre-chorus", "pre-chorus", "pre-chorus", "verse-b",
+    "pre-chorus", "pre-chorus", "pre-chorus", "verse-b",
+    "chorus-a", "chorus-b", "chorus-a", "chorus-fill",
+    "intro", "verse-a", "intro", "verse-a",
+    "verse-a", "verse-b", "verse-a", "verse-b", "verse-a", "verse-b",
+    "intro", "verse-a", "intro", "verse-a",
+    "verse-a", "verse-b", "verse-a", "verse-b", "verse-a", "verse-b",
+    "pre-chorus", "pre-chorus", "pre-chorus", "verse-b", "pre-chorus", "pre-chorus", "pre-chorus", "verse-b",
+    "pre-chorus", "pre-chorus", "pre-chorus", "verse-b",
+    "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-fill",
+    "solo", "verse-a", "solo", "verse-b", "solo", "verse-a", "solo", "verse-b",
+    "solo", "verse-a", "solo", "verse-b", "solo", "verse-a", "solo", "chorus-fill",
+    "intro", "verse-a", "intro", "verse-a",
+    "verse-a", "verse-b", "verse-a", "verse-b", "verse-a", "verse-b",
+    "pre-chorus", "pre-chorus", "pre-chorus", "verse-b", "pre-chorus", "pre-chorus", "pre-chorus", "verse-b",
+    "pre-chorus", "pre-chorus", "pre-chorus", "verse-b",
+    "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-fill",
+    "end", "rest"
+  ],
+  "sections": {
+    "1": { "id": "intro", "name": "Intro", "bars": 8 },
+    "9": { "id": "verse1", "name": "Verse 1", "bars": 6 },
+    "15": { "id": "interlude1", "name": "Interlude 1", "bars": 4 },
+    "19": { "id": "verse2", "name": "Verse 2", "bars": 6 },
+    "25": { "id": "pre-chorus1", "name": "Pre-chorus 1", "bars": 12 },
+    "37": { "id": "chorus1", "name": "Chorus 1", "bars": 4 },
+    "41": { "id": "interlude2", "name": "Interlude 2", "bars": 4 },
+    "45": { "id": "verse3", "name": "Verse 3", "bars": 6 },
+    "51": { "id": "interlude3", "name": "Interlude 3", "bars": 4 },
+    "55": { "id": "verse4", "name": "Verse 4", "bars": 6 },
+    "61": { "id": "pre-chorus2", "name": "Pre-chorus 2", "bars": 12 },
+    "73": { "id": "chorus2", "name": "Chorus 2", "bars": 8 },
+    "81": { "id": "guitar-solo", "name": "Guitar solo", "bars": 16 },
+    "97": { "id": "interlude4", "name": "Interlude 4", "bars": 4 },
+    "101": { "id": "verse5", "name": "Verse 5", "bars": 6 },
+    "107": { "id": "pre-chorus3", "name": "Pre-chorus 3", "bars": 12 },
+    "119": { "id": "chorus3", "name": "Chorus 3", "bars": 8 },
+    "127": { "id": "outro", "name": "Outro", "bars": 2 }
+  }
+}
