@@ -146,7 +146,8 @@
     "fills-practice": "Fills Practice",
     "free": "Free practice",
     "californication": "Californication (Adaptation)",
-    "stressed-out": "Stressed Out (Adaptation)"
+    "stressed-out": "Stressed Out (Adaptation)",
+    "otherside": "Otherside (Adaptation)"
   },
   "notes": {
     "1": "Whole note",
@@ -186,6 +187,7 @@
     "pre-chorus2": "Pre-chorus 2",
     "pre-chorus3": "Pre-chorus 3",
     "guitar-solo": "Guitar solo",
-    "build-up": "Build-up"
+    "build-up": "Build-up",
+    "final-chorus": "Final chorus"
   }
 }

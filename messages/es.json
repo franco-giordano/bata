@@ -146,7 +146,8 @@
     "fills-practice": "Práctica de fills",
     "free": "Modo libre",
     "californication": "Californication (Adaptación)",
-    "stressed-out": "Stressed Out (Adaptación)"
+    "stressed-out": "Stressed Out (Adaptación)",
+    "otherside": "Otherside (Adaptación)"
   },
   "notes": {
     "1": "Redonda",
@@ -186,6 +187,7 @@
     "pre-chorus2": "Preestribillo 2",
     "pre-chorus3": "Preestribillo 3",
     "guitar-solo": "Solo de guitarra",
-    "build-up": "Preparación"
+    "build-up": "Preparación",
+    "final-chorus": "Estribillo final"
   }
 }
