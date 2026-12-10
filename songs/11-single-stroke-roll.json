@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "single-stroke-roll",
+  "title": "Single-stroke roll",
+  "bpm": 60,
+  "ppqn": 1680,
+  "timeSignature": [4, 4],
+  "patterns": {
+    "eighths": [
+      [0, "snare", 86], [840, "snare", 86],
+      [1680, "snare", 86], [2520, "snare", 86],
+      [3360, "snare", 86], [4200, "snare", 86],
+      [5040, "snare", 86], [5880, "snare", 86]
+    ],
+    "sixteenths": [
+      [0, "snare", 86], [420, "snare", 86], [840, "snare", 86], [1260, "snare", 86],
+      [1680, "snare", 86], [2100, "snare", 86], [2520, "snare", 86], [2940, "snare", 86],
+      [3360, "snare", 86], [3780, "snare", 86], [4200, "snare", 86], [4620, "snare", 86],
+      [5040, "snare", 86], [5460, "snare", 86], [5880, "snare", 86], [6300, "snare", 86]
+    ]
+  },
+  "bars": [
+    "eighths", "eighths",
+    "eighths", "eighths",
+    "sixteenths", "sixteenths",
+    "sixteenths", "sixteenths"
+  ],
+  "sections": {
+    "1": { "id": "alternating-eighths", "name": "Eighth notes · R L", "bars": 2 },
+    "3": { "id": "single-stroke-roll-eighths-left", "name": "Eighth notes · L R", "bars": 2 },
+    "5": { "id": "alternating-sixteenths", "name": "Sixteenth notes · R L", "bars": 2 },
+    "7": { "id": "single-stroke-roll-sixteenths-left", "name": "Sixteenth notes · L R", "bars": 2 }
+  }
+}

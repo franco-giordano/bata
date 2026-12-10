@@ -150,7 +150,8 @@
     "otherside": "Otherside (Adaptación)",
     "single-stroke-subdivisions-1": "Subdivisiones con golpes simples I",
     "single-stroke-subdivisions-2": "Subdivisiones con golpes simples II",
-    "rudiment-warm-up": "Entrada en calor con rudimentos"
+    "rudiment-warm-up": "Entrada en calor con rudimentos",
+    "single-stroke-roll": "Redoble de golpes simples"
   },
   "notes": {
     "1": "Redonda",
@@ -188,6 +189,8 @@
     "alternating-sixty-fourths": "Semifusas · D I",
     "warm-up-doubles": "Dobles · DD II",
     "warm-up-paradiddle": "Paradiddle · DIDD IDII",
+    "single-stroke-roll-eighths-left": "Corcheas · I D",
+    "single-stroke-roll-sixteenths-left": "Semicorcheas · I D",
     "intro": "Intro",
     "interlude3": "Interludio 3",
     "interlude4": "Interludio 4",

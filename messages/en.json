@@ -150,7 +150,8 @@
     "otherside": "Otherside (Adaptation)",
     "single-stroke-subdivisions-1": "Single-stroke subdivisions I",
     "single-stroke-subdivisions-2": "Single-stroke subdivisions II",
-    "rudiment-warm-up": "Rudiment warm-up"
+    "rudiment-warm-up": "Rudiment warm-up",
+    "single-stroke-roll": "Single-stroke roll"
   },
   "notes": {
     "1": "Whole note",
@@ -188,6 +189,8 @@
     "alternating-sixty-fourths": "64th notes · R L",
     "warm-up-doubles": "Doubles · RR LL",
     "warm-up-paradiddle": "Paradiddle · RLRR LRLL",
+    "single-stroke-roll-eighths-left": "Eighth notes · L R",
+    "single-stroke-roll-sixteenths-left": "Sixteenth notes · L R",
     "intro": "Intro",
     "interlude3": "Interlude 3",
     "interlude4": "Interlude 4",
