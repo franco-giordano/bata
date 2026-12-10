@@ -147,7 +147,8 @@
     "free": "Free practice",
     "californication": "Californication (Adaptation)",
     "stressed-out": "Stressed Out (Adaptation)",
-    "otherside": "Otherside (Adaptation)"
+    "otherside": "Otherside (Adaptation)",
+    "single-stroke-subdivisions-1": "Single-stroke subdivisions I"
   },
   "notes": {
     "1": "Whole note",
@@ -178,6 +179,9 @@
     "verse3": "Verse 3",
     "chorus3": "Chorus 3",
     "outro": "Outro",
+    "alternating-quarters": "Quarter notes · R L",
+    "alternating-eighths": "Eighth notes · R L",
+    "alternating-sixteenths": "Sixteenth notes · R L",
     "intro": "Intro",
     "interlude3": "Interlude 3",
     "interlude4": "Interlude 4",

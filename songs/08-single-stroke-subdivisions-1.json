@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "single-stroke-subdivisions-1",
+  "title": "Single-stroke subdivisions I",
+  "bpm": 60,
+  "ppqn": 1680,
+  "timeSignature": [4, 4],
+  "patterns": {
+    "quarters": [
+      [0, "snare", 88],
+      [1680, "snare", 88],
+      [3360, "snare", 88],
+      [5040, "snare", 88]
+    ],
+    "eighths": [
+      [0, "snare", 88], [840, "snare", 88],
+      [1680, "snare", 88], [2520, "snare", 88],
+      [3360, "snare", 88], [4200, "snare", 88],
+      [5040, "snare", 88], [5880, "snare", 88]
+    ],
+    "sixteenths": [
+      [0, "snare", 88], [420, "snare", 88], [840, "snare", 88], [1260, "snare", 88],
+      [1680, "snare", 88], [2100, "snare", 88], [2520, "snare", 88], [2940, "snare", 88],
+      [3360, "snare", 88], [3780, "snare", 88], [4200, "snare", 88], [4620, "snare", 88],
+      [5040, "snare", 88], [5460, "snare", 88], [5880, "snare", 88], [6300, "snare", 88]
+    ]
+  },
+  "bars": [
+    "quarters", "quarters",
+    "eighths", "eighths",
+    "sixteenths", "sixteenths",
+    "eighths", "eighths",
+    "quarters", "quarters"
+  ],
+  "sections": {
+    "1": { "id": "alternating-quarters", "name": "Quarter notes · R L", "bars": 2 },
+    "3": { "id": "alternating-eighths", "name": "Eighth notes · R L", "bars": 2 },
+    "5": { "id": "alternating-sixteenths", "name": "Sixteenth notes · R L", "bars": 2 },
+    "7": { "id": "alternating-eighths", "name": "Eighth notes · R L", "bars": 2 },
+    "9": { "id": "alternating-quarters", "name": "Quarter notes · R L", "bars": 2 }
+  }
+}
