@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "single-paradiddle",
+  "title": "Single paradiddle",
+  "bpm": 55,
+  "ppqn": 1680,
+  "timeSignature": [4, 4],
+  "patterns": {
+    "eighths": [
+      [0, "snare", 86], [840, "snare", 86],
+      [1680, "snare", 86], [2520, "snare", 86],
+      [3360, "snare", 86], [4200, "snare", 86],
+      [5040, "snare", 86], [5880, "snare", 86]
+    ],
+    "sixteenths": [
+      [0, "snare", 86], [420, "snare", 86], [840, "snare", 86], [1260, "snare", 86],
+      [1680, "snare", 86], [2100, "snare", 86], [2520, "snare", 86], [2940, "snare", 86],
+      [3360, "snare", 86], [3780, "snare", 86], [4200, "snare", 86], [4620, "snare", 86],
+      [5040, "snare", 86], [5460, "snare", 86], [5880, "snare", 86], [6300, "snare", 86]
+    ]
+  },
+  "bars": [
+    "eighths", "eighths",
+    "eighths", "eighths",
+    "sixteenths", "sixteenths",
+    "sixteenths", "sixteenths"
+  ],
+  "sections": {
+    "1": { "id": "single-paradiddle-eighths-right", "name": "Eighth notes · RLRR LRLL", "bars": 2 },
+    "3": { "id": "single-paradiddle-eighths-left", "name": "Eighth notes · LRLL RLRR", "bars": 2 },
+    "5": { "id": "single-paradiddle-sixteenths-right", "name": "Sixteenth notes · RLRR LRLL", "bars": 2 },
+    "7": { "id": "single-paradiddle-sixteenths-left", "name": "Sixteenth notes · LRLL RLRR", "bars": 2 }
+  }
+}

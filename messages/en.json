@@ -152,7 +152,8 @@
     "single-stroke-subdivisions-2": "Single-stroke subdivisions II",
     "rudiment-warm-up": "Rudiment warm-up",
     "single-stroke-roll": "Single-stroke roll",
-    "double-stroke-roll": "Double-stroke roll"
+    "double-stroke-roll": "Double-stroke roll",
+    "single-paradiddle": "Single paradiddle"
   },
   "notes": {
     "1": "Whole note",
@@ -196,6 +197,10 @@
     "double-stroke-roll-eighths-left": "Eighth notes · LL RR",
     "double-stroke-roll-sixteenths-right": "Sixteenth notes · RR LL",
     "double-stroke-roll-sixteenths-left": "Sixteenth notes · LL RR",
+    "single-paradiddle-eighths-right": "Eighth notes · RLRR LRLL",
+    "single-paradiddle-eighths-left": "Eighth notes · LRLL RLRR",
+    "single-paradiddle-sixteenths-right": "Sixteenth notes · RLRR LRLL",
+    "single-paradiddle-sixteenths-left": "Sixteenth notes · LRLL RLRR",
     "intro": "Intro",
     "interlude3": "Interlude 3",
     "interlude4": "Interlude 4",
