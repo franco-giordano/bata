@@ -149,7 +149,8 @@
     "stressed-out": "Stressed Out (Adaptación)",
     "otherside": "Otherside (Adaptación)",
     "single-stroke-subdivisions-1": "Subdivisiones con golpes simples I",
-    "single-stroke-subdivisions-2": "Subdivisiones con golpes simples II"
+    "single-stroke-subdivisions-2": "Subdivisiones con golpes simples II",
+    "rudiment-warm-up": "Entrada en calor con rudimentos"
   },
   "notes": {
     "1": "Redonda",
@@ -185,6 +186,8 @@
     "alternating-sixteenths": "Semicorcheas · D I",
     "alternating-thirty-seconds": "Fusas · D I",
     "alternating-sixty-fourths": "Semifusas · D I",
+    "warm-up-doubles": "Dobles · DD II",
+    "warm-up-paradiddle": "Paradiddle · DIDD IDII",
     "intro": "Intro",
     "interlude3": "Interludio 3",
     "interlude4": "Interludio 4",

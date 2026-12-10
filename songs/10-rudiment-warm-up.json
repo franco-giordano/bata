@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "rudiment-warm-up",
+  "title": "Rudiment warm-up",
+  "bpm": 60,
+  "ppqn": 1680,
+  "timeSignature": [4, 4],
+  "patterns": {
+    "quarters": [
+      [0, "snare", 86],
+      [1680, "snare", 86],
+      [3360, "snare", 86],
+      [5040, "snare", 86]
+    ],
+    "eighths": [
+      [0, "snare", 86], [840, "snare", 86],
+      [1680, "snare", 86], [2520, "snare", 86],
+      [3360, "snare", 86], [4200, "snare", 86],
+      [5040, "snare", 86], [5880, "snare", 86]
+    ]
+  },
+  "bars": [
+    "quarters", "quarters",
+    "eighths", "eighths",
+    "eighths", "eighths",
+    "eighths", "eighths"
+  ],
+  "sections": {
+    "1": { "id": "alternating-quarters", "name": "Quarter notes · R L", "bars": 2 },
+    "3": { "id": "alternating-eighths", "name": "Eighth notes · R L", "bars": 2 },
+    "5": { "id": "warm-up-doubles", "name": "Doubles · RR LL", "bars": 2 },
+    "7": { "id": "warm-up-paradiddle", "name": "Paradiddle · RLRR LRLL", "bars": 2 }
+  }
+}
