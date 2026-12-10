@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "reading-a",
+  "title": "Lectura I — A",
+  "bpm": 80,
+  "ppqn": 1680,
+  "timeSignature": [4, 4],
+  "patterns": {
+    "groove": [
+      [0, "hihat", 89], [0, "kick", 89],
+      [1680, "hihat", 89], [1680, "snare", 89],
+      [3360, "hihat", 89], [3360, "kick", 89],
+      [5040, "hihat", 89], [5040, "snare", 89]
+    ]
+  },
+  "bars": [
+    "groove", "groove", "groove", "groove", "groove", "groove", "groove", "groove",
+    "groove", "groove", "groove", "groove", "groove", "groove", "groove", "groove"
+  ]
+}

@@ -171,8 +171,9 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
       const barNumber = bar + barOffset + 1;
       const cue = song.cues?.[bar];
       const sectionData = cue?.section;
+      const sectionKey = sectionData?.id ? `sections.${sectionData.id}` : undefined;
       const section = sectionData && t("score.section", {
-        name: sectionData.id ? t(`sections.${sectionData.id}`) : sectionData.name,
+        name: sectionKey && t.has(sectionKey) ? t(sectionKey) : sectionData.name,
         count: sectionData.bars,
       });
       const fill = cue?.fill && t("score.fill", { fill: cue.fill });

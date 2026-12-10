@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { catalog } from "../../lib/catalog/catalog";
+import { getCatalog } from "../../lib/catalog/catalog";
 import { TransportClock, ticksToSeconds } from "../../lib/audio/clock";
 import { groupMeasures, instruments, measureTicks, songTicks, validateSong, type Song } from "../../lib/music/song";
+
+const catalog = getCatalog();
 
 test("each of the 16 bars matches the source Lectura I tracks", () => {
   const source = [

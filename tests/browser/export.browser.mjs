@@ -158,6 +158,10 @@ test("a first visit installs an offline-capable PWA", async () => {
     await context.setOffline(true);
     assert.ok((await page.reload()).fromServiceWorker());
     await page.getByRole("heading", { name: "Library" }).waitFor();
+    for (const id of ["reading-a", "reading-f", "reading-j", "fills-practice", "always-on-the-run"]) {
+      assert.ok((await page.goto(`${siteUrl}practice/${id}/`)).fromServiceWorker());
+      await page.locator(".vf-notehead").first().waitFor({ state: "attached" });
+    }
   } finally {
     await context.close();
   }

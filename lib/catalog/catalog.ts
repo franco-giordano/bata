@@ -1,36 +1,39 @@
-import { fillsPractice } from "./fills-practice";
-import { instruments, measureTicks, validateSong, type Song } from "../music/song";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import type { Song } from "../music/song";
+import { parseSong } from "./parse-song";
 
-// Step positions are transcribed from ../bata/src/model.ts, Lectura I.
-const readingI = [
-  { letter: "A", hihat: [0, 4, 8, 12], kick: [0, 8] },
-  { letter: "F", hihat: [0, 2, 4, 6, 8, 10, 12, 14], kick: [0, 8, 10] },
-  { letter: "J", hihat: [0, 2, 4, 6, 8, 10, 12, 14], kick: [0, 10, 14] },
-];
+export const legacyFillId = "always-on-the-run";
+const reservedIds = new Set(["free", legacyFillId]);
 
-const [readingA, readingF, readingJ] = readingI.map(({ letter, hihat, kick }): Song => {
-  const ppqn = 1680;
-  const timeSignature = [4, 4] as const;
-  const bars = 16;
-  const length = measureTicks(ppqn, timeSignature);
-  const steps = { hihat, snare: [4, 12], kick };
-  const hits = Array.from({ length: bars }, (_, bar) =>
-    instruments.flatMap(instrument => steps[instrument].map(step => ({
-      tick: bar * length + step * (ppqn / 4),
-      instrument,
-      velocity: 89,
-    }))),
-  ).flat().sort((a, b) => a.tick - b.tick);
+export function loadCatalog(directory = resolve("songs")): Song[] {
+  const files = readdirSync(directory, { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith(".json"))
+    .map(entry => entry.name)
+    .sort();
+  const sources = new Map<string, string>();
 
-  return validateSong({
-    id: `reading-${letter.toLowerCase()}`,
-    title: `Lectura I — ${letter}`,
-    timeSignature,
-    bars,
-    bpm: 80,
-    ppqn,
-    hits,
+  return files.map(name => {
+    const file = join(directory, name);
+    try {
+      const data: unknown = JSON.parse(readFileSync(file, "utf8"));
+      const song = parseSong(data);
+      if (reservedIds.has(song.id)) throw new Error(`ID "${song.id}" is reserved for an existing practice route`);
+      const previous = sources.get(song.id);
+      if (previous) throw new Error(`Duplicate song ID "${song.id}" (also in ${previous})`);
+      sources.set(song.id, name);
+      return song;
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      throw new Error(`${relative(process.cwd(), file)}: ${message}`, { cause });
+    }
   });
-});
+}
 
-export const catalog = [readingA, readingF, readingJ, fillsPractice(readingF)];
+let productionCatalog: readonly Song[] | undefined;
+
+export function getCatalog(): readonly Song[] {
+  // Production callers run during static export. In dev, let a reload see edits and new files.
+  if (process.env.NODE_ENV !== "production") return loadCatalog();
+  return productionCatalog ??= loadCatalog();
+}

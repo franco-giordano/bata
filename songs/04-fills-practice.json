@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "id": "fills-practice",
+  "title": "Fills Practice",
+  "bpm": 85,
+  "ppqn": 1680,
+  "timeSignature": [4, 4],
+  "patterns": {
+    "groove": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "hihat", 89], [3360, "kick", 89], [4200, "hihat", 89], [4200, "kick", 89],
+      [5040, "hihat", 89], [5040, "snare", 89], [5880, "hihat", 89]
+    ],
+    "fill-a": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "hihat", 89], [3360, "kick", 89], [4200, "hihat", 89], [4200, "kick", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-a-a": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4200, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-a-b": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4200, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-a-c": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4200, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89]
+    ],
+    "fill-a-d": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4200, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-b": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "hihat", 89], [3360, "kick", 89], [4200, "hihat", 89], [4200, "kick", 89],
+      [5040, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-b-a": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [4200, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-b-b": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [4200, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-b-c": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [4200, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89]
+    ],
+    "fill-b-d": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [4200, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-c": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "hihat", 89], [3360, "kick", 89], [4200, "hihat", 89], [4200, "kick", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89]
+    ],
+    "fill-c-a": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4200, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-c-b": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4200, "snare", 89],
+      [5040, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-c-c": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4200, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89]
+    ],
+    "fill-c-d": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4200, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-d": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "hihat", 89], [3360, "kick", 89], [4200, "hihat", 89], [4200, "kick", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-d-a": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-d-b": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5880, "snare", 89], [6300, "snare", 89]
+    ],
+    "fill-d-c": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [5880, "snare", 89]
+    ],
+    "fill-d-d": [
+      [0, "hihat", 89], [0, "kick", 89], [840, "hihat", 89],
+      [1680, "hihat", 89], [1680, "snare", 89], [2520, "hihat", 89],
+      [3360, "snare", 89], [3780, "snare", 89], [4620, "snare", 89],
+      [5040, "snare", 89], [5460, "snare", 89], [6300, "snare", 89]
+    ]
+  },
+  "bars": [
+    "groove", "fill-c",
+    "groove", "fill-a",
+    "groove", "fill-b", "groove", "fill-a-d", "groove", "fill-c-b",
+    "groove", "fill-d",
+    "groove", "fill-c-a",
+    "groove", "fill-b-d", "groove", "fill-a-a",
+    "groove", "fill-d-a",
+    "groove", "fill-c-c",
+    "groove", "fill-d-b", "groove", "groove", "fill-a-c",
+    "groove", "fill-b-c", "groove", "fill-b-a",
+    "groove", "groove", "fill-d-d",
+    "groove", "fill-a-b", "groove", "fill-b-b", "groove", "fill-c-d", "groove", "fill-d-c"
+  ],
+  "cues": {
+    "1": {"section": {"id": "intro1", "name": "Intro 1", "bars": 2}},
+    "2": {"fill": "C"},
+    "3": {"section": {"id": "intro2", "name": "Intro 2", "bars": 2}},
+    "4": {"fill": "A"},
+    "5": {"section": {"id": "verse1", "name": "Estrofa 1", "bars": 6}},
+    "6": {"fill": "B"},
+    "8": {"fill": "A + D"},
+    "10": {"fill": "C + B"},
+    "11": {"section": {"id": "chorus1", "name": "Estribillo 1", "bars": 2}},
+    "12": {"fill": "D"},
+    "13": {"section": {"id": "interlude1", "name": "Interludio 1", "bars": 2}},
+    "14": {"fill": "C + A"},
+    "15": {"section": {"id": "verse2", "name": "Estrofa 2", "bars": 4}},
+    "16": {"fill": "B + D"},
+    "18": {"fill": "A + A"},
+    "19": {"section": {"id": "chorus2", "name": "Estribillo 2", "bars": 2}},
+    "20": {"fill": "D + A"},
+    "21": {"section": {"id": "interlude2", "name": "Interludio 2", "bars": 2}},
+    "22": {"fill": "C + C"},
+    "23": {"section": {"id": "break", "name": "Puente", "bars": 5}},
+    "24": {"fill": "D + B"},
+    "27": {"fill": "A + C"},
+    "28": {"section": {"id": "verse3", "name": "Estrofa 3", "bars": 4}},
+    "29": {"fill": "B + C"},
+    "31": {"fill": "B + A"},
+    "32": {"section": {"id": "chorus3", "name": "Estribillo 3", "bars": 3}},
+    "34": {"fill": "D + D"},
+    "35": {"section": {"id": "outro", "name": "Outro", "bars": 8}},
+    "36": {"fill": "A + B"},
+    "38": {"fill": "B + B"},
+    "40": {"fill": "C + D"},
+    "42": {"fill": "D + C"}
+  }
+}
