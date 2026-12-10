@@ -148,7 +148,8 @@
     "californication": "Californication (Adaptación)",
     "stressed-out": "Stressed Out (Adaptación)",
     "otherside": "Otherside (Adaptación)",
-    "single-stroke-subdivisions-1": "Subdivisiones con golpes simples I"
+    "single-stroke-subdivisions-1": "Subdivisiones con golpes simples I",
+    "single-stroke-subdivisions-2": "Subdivisiones con golpes simples II"
   },
   "notes": {
     "1": "Redonda",
@@ -182,6 +183,8 @@
     "alternating-quarters": "Negras · D I",
     "alternating-eighths": "Corcheas · D I",
     "alternating-sixteenths": "Semicorcheas · D I",
+    "alternating-thirty-seconds": "Fusas · D I",
+    "alternating-sixty-fourths": "Semifusas · D I",
     "intro": "Intro",
     "interlude3": "Interludio 3",
     "interlude4": "Interludio 4",

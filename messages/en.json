@@ -148,7 +148,8 @@
     "californication": "Californication (Adaptation)",
     "stressed-out": "Stressed Out (Adaptation)",
     "otherside": "Otherside (Adaptation)",
-    "single-stroke-subdivisions-1": "Single-stroke subdivisions I"
+    "single-stroke-subdivisions-1": "Single-stroke subdivisions I",
+    "single-stroke-subdivisions-2": "Single-stroke subdivisions II"
   },
   "notes": {
     "1": "Whole note",
@@ -182,6 +183,8 @@
     "alternating-quarters": "Quarter notes · R L",
     "alternating-eighths": "Eighth notes · R L",
     "alternating-sixteenths": "Sixteenth notes · R L",
+    "alternating-thirty-seconds": "32nd notes · R L",
+    "alternating-sixty-fourths": "64th notes · R L",
     "intro": "Intro",
     "interlude3": "Interlude 3",
     "interlude4": "Interlude 4",

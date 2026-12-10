@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "single-stroke-subdivisions-2",
+  "title": "Single-stroke subdivisions II",
+  "bpm": 40,
+  "ppqn": 1680,
+  "timeSignature": [1, 4],
+  "patterns": {
+    "quarters": [
+      [0, "snare", 88]
+    ],
+    "eighths": [
+      [0, "snare", 88], [840, "snare", 88]
+    ],
+    "sixteenths": [
+      [0, "snare", 88], [420, "snare", 88], [840, "snare", 88], [1260, "snare", 88]
+    ],
+    "thirty-seconds": [
+      [0, "snare", 88], [210, "snare", 88], [420, "snare", 88], [630, "snare", 88],
+      [840, "snare", 88], [1050, "snare", 88], [1260, "snare", 88], [1470, "snare", 88]
+    ],
+    "sixty-fourths": [
+      [0, "snare", 88], [105, "snare", 88], [210, "snare", 88], [315, "snare", 88],
+      [420, "snare", 88], [525, "snare", 88], [630, "snare", 88], [735, "snare", 88],
+      [840, "snare", 88], [945, "snare", 88], [1050, "snare", 88], [1155, "snare", 88],
+      [1260, "snare", 88], [1365, "snare", 88], [1470, "snare", 88], [1575, "snare", 88]
+    ]
+  },
+  "bars": [
+    "quarters", "quarters", "quarters", "quarters",
+    "eighths", "eighths", "eighths", "eighths",
+    "sixteenths", "sixteenths", "sixteenths", "sixteenths",
+    "thirty-seconds", "thirty-seconds", "thirty-seconds", "thirty-seconds",
+    "sixty-fourths", "sixty-fourths", "sixty-fourths", "sixty-fourths",
+    "thirty-seconds", "thirty-seconds", "thirty-seconds", "thirty-seconds",
+    "sixteenths", "sixteenths", "sixteenths", "sixteenths",
+    "eighths", "eighths", "eighths", "eighths",
+    "quarters", "quarters", "quarters", "quarters"
+  ],
+  "sections": {
+    "1": { "id": "alternating-quarters", "name": "Quarter notes · R L", "bars": 4 },
+    "5": { "id": "alternating-eighths", "name": "Eighth notes · R L", "bars": 4 },
+    "9": { "id": "alternating-sixteenths", "name": "Sixteenth notes · R L", "bars": 4 },
+    "13": { "id": "alternating-thirty-seconds", "name": "32nd notes · R L", "bars": 4 },
+    "17": { "id": "alternating-sixty-fourths", "name": "64th notes · R L", "bars": 4 },
+    "21": { "id": "alternating-thirty-seconds", "name": "32nd notes · R L", "bars": 4 },
+    "25": { "id": "alternating-sixteenths", "name": "Sixteenth notes · R L", "bars": 4 },
+    "29": { "id": "alternating-eighths", "name": "Eighth notes · R L", "bars": 4 },
+    "33": { "id": "alternating-quarters", "name": "Quarter notes · R L", "bars": 4 }
+  }
+}
