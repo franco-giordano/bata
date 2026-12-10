@@ -15,3 +15,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Repository layout
+
+- `app/` holds Next.js routes and the global stylesheet. `components/` holds the React interface.
+- `lib/music/` defines the song model and rhythm rules. `lib/catalog/` validates the [song files](songs/README.md) during static export and supplies the library and practice routes.
+- `lib/practice/` handles recording, scoring, and take reports. `lib/audio/` owns the transport and Web Audio. `lib/notation/` renders scores with VexFlow. `lib/devices/` handles MIDI input, mapping, and calibration.
+- [`messages/`](messages/README.md) contains the English and Argentine Spanish catalogs. Keep their keys and ICU arguments in sync. [`firmware/`](firmware/) contains the Arduino sketch, and `public/sounds/` contains the samples served at `/sounds/` under the configured base path.
+
+## Verification
+
+Run `npm run typecheck` and `npm test`. Unit tests live in `tests/unit/`. If the sandbox blocks the `tsx` CLI's local IPC, run `node --import tsx --test tests/unit/*.test.ts`.
+
+For changes to routes, assets, playback, or interaction, run `npm run build` followed by `npm run test:browser`. The browser suite in `tests/browser/` serves the static `out/` folder. When checking a subpath, use the same `NEXT_PUBLIC_BASE_PATH` for both commands. See [DESIGN.md](DESIGN.md) for score and interaction conventions.
