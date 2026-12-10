@@ -23,6 +23,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - `lib/practice/` handles recording, scoring, and take reports. `lib/audio/` owns the transport and Web Audio. `lib/notation/` renders scores with VexFlow. `lib/devices/` handles MIDI input, mapping, and calibration.
 - [`messages/`](messages/README.md) contains the English and Argentine Spanish catalogs. Keep their keys and ICU arguments in sync. [`firmware/`](firmware/) contains the Arduino sketch, and `public/sounds/` contains the samples served at `/sounds/` under the configured base path.
 
+## Project language
+
+Write project content in English first, including documentation and GitHub issues. Draft user-facing text in English and provide an Argentine Spanish (`es-AR`) translation in the same change. Use the [message catalogs](messages/README.md) for app copy, including labels, help text, and accessibility text.
+
 ## Verification
 
 Run `npm run typecheck` and `npm test`. Unit tests live in `tests/unit/`. If the sandbox blocks the `tsx` CLI's local IPC, run `node --import tsx --test tests/unit/*.test.ts`.
