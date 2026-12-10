@@ -151,7 +151,8 @@
     "single-stroke-subdivisions-1": "Subdivisiones con golpes simples I",
     "single-stroke-subdivisions-2": "Subdivisiones con golpes simples II",
     "rudiment-warm-up": "Entrada en calor con rudimentos",
-    "single-stroke-roll": "Redoble de golpes simples"
+    "single-stroke-roll": "Redoble de golpes simples",
+    "double-stroke-roll": "Redoble de golpes dobles"
   },
   "notes": {
     "1": "Redonda",
@@ -191,6 +192,10 @@
     "warm-up-paradiddle": "Paradiddle · DIDD IDII",
     "single-stroke-roll-eighths-left": "Corcheas · I D",
     "single-stroke-roll-sixteenths-left": "Semicorcheas · I D",
+    "double-stroke-roll-eighths-right": "Corcheas · DD II",
+    "double-stroke-roll-eighths-left": "Corcheas · II DD",
+    "double-stroke-roll-sixteenths-right": "Semicorcheas · DD II",
+    "double-stroke-roll-sixteenths-left": "Semicorcheas · II DD",
     "intro": "Intro",
     "interlude3": "Interludio 3",
     "interlude4": "Interludio 4",
