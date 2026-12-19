@@ -23,7 +23,9 @@ Use flat paper surfaces, 1 px rules, and modest corner radii. Transport and head
 
 ## Motion and interaction
 
-The playhead follows playback continuously. Score following leaves room for upcoming bars and yields when the user scrolls ahead. In guided practice, tapping a bar seeks to it. Dragging across bars selects a range, and on touch screens a brief hold starts range selection. The same seek and range selection actions are available from the keyboard. Button and link background transitions use 100 ms where applied. With reduced motion, CSS transitions are disabled and score following jumps directly to the target position.
+The playhead follows playback continuously. Score following leaves room for upcoming bars and yields when the user scrolls ahead. In guided practice, tapping a bar seeks to it. Dragging across bars selects a range, and on touch screens a brief hold starts range selection. The same seek and range selection actions are available from the keyboard.
+
+Use 100 ms ease-out transitions for controls and 160 ms ease-out entrances for views and panels. Panels travel at most 4 px. Keep the notation, playhead, progress bar, and hit feedback immediate. Define motion in the shared stylesheet under `prefers-reduced-motion: no-preference`. With reduced motion, controls and panels change instantly and score following jumps directly to the target position.
 
 ## Copy and implementation
 

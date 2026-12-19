@@ -1228,3 +1228,29 @@ test("playback settings follow each song and the tempo stays put when paused", a
     await page.close();
   }
 });
+
+test("motion preferences apply to controls and panel entrances without animating the score", async () => {
+  const page = await browser.newPage({ locale: "en", reducedMotion: "no-preference" });
+  try {
+    await page.goto(`${siteUrl}practice/reading-a/`);
+    const loop = page.getByRole("button", { name: "Loop" });
+    const midi = page.getByRole("button", { name: "MIDI", exact: true });
+    const panel = page.locator(".pad-panel");
+    const motion = locator => locator.evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.animationName, style.transitionDuration];
+    });
+    await page.locator(".play-button:enabled").waitFor();
+    assert.notEqual((await motion(loop))[1], "0s");
+    assert.deepEqual(await motion(page.locator(".playhead").first()), ["none", "0s"]);
+    await midi.click();
+    assert.notEqual((await motion(panel))[0], "none");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.deepEqual(await motion(panel), ["none", "0s"]);
+    assert.deepEqual(await motion(loop), ["none", "0s"]);
+    await loop.click();
+    assert.equal(await loop.getAttribute("aria-pressed"), "true");
+  } finally {
+    await page.close();
+  }
+});
