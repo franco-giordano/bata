@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "fills-practice",
+  "categories": ["practice"],
   "title": "Fills Practice",
   "bpm": 85,
   "ppqn": 1680,

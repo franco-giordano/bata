@@ -3,19 +3,26 @@
     "label": "Idioma",
     "browser": "Idioma del navegador"
   },
+  "categories": {
+    "songs": "Canciones",
+    "practice": "Práctica",
+    "warmup": "Entrada en calor",
+    "basics": "Básicos"
+  },
   "library": {
     "title": "Biblioteca",
     "search": "Buscar ejercicios",
     "searchPlaceholder": "Buscar ejercicios…",
-    "filter": "Filtrar por compás",
+    "filter": "Filtrar por categoría",
     "all": "Todos",
-    "exercises": "Ejercicios",
+    "exercises": "Canciones y ejercicios",
     "result": "{count, plural, one {# resultado} other {# resultados}}",
     "empty": "No se encontraron ejercicios.",
     "meter": "Compás {meter}"
   },
   "practice": {
     "back": "Volver a la biblioteca",
+    "countInToggle": "Cuenta previa",
     "countIn": "Cuenta previa {beat}/{total}",
     "padSheet": "Partitura de batería",
     "scoreLoading": "Cargando partitura…",
@@ -145,6 +152,7 @@
     "reading-j": "Lectura I — J",
     "fills-practice": "Práctica de fills",
     "free": "Modo libre",
+    "hi-hat-variations": "Variaciones de hi-hat",
     "californication": "Californication (Adaptación)",
     "stressed-out": "Stressed Out (Adaptación)",
     "otherside": "Otherside (Adaptación)",

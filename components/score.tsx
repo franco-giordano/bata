@@ -171,8 +171,9 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
       const barNumber = bar + barOffset + 1;
       const sectionData = song.sections?.[bar];
       const sectionKey = sectionData?.id ? `sections.${sectionData.id}` : undefined;
-      const section = sectionData && t("score.section", {
-        name: sectionKey && t.has(sectionKey) ? t(sectionKey) : sectionData.name,
+      const sectionName = sectionKey && t.has(sectionKey) ? t(sectionKey) : sectionData?.name;
+      const sectionLabel = sectionData && sectionName && t("score.section", {
+        name: sectionName,
         count: sectionData.bars,
       });
       const notes: string[] = [];
@@ -182,7 +183,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
         const labels = referenceInstruments?.has(instrument) ? referenceNotes : notes;
         labels.push(t("score.hits", { instrument: t(`instruments.${instrument}`), count: hits[instrument].length }));
       }
-      const label = [t("bar.label", { bar: barNumber }), section,
+      const label = [t("bar.label", { bar: barNumber }), sectionLabel,
         notes.length ? format.list(notes) : !referenceNotes.length && t("score.silence"),
         referenceNotes.length && t("score.reference", { notes: format.list(referenceNotes) })].filter(Boolean).join(". ");
       return <div className="measure" key={bar} data-measure={barNumber} style={{ left: x, width }}
@@ -192,7 +193,7 @@ const ScoreRow = memo(function ScoreRow({ measures, engrave, song, length, width
         <div className="measure-notation" role="img" aria-label={label}>
           <div className="measure-caption" aria-hidden="true">
             <span className="measure-number mono">{barNumber}</span>
-            {section && <span className="measure-section">{section}</span>}
+            {sectionName && <span className="measure-section">{sectionName}</span>}
           </div>
           <span className="playhead" aria-hidden="true" />
           {engraved[index] && marks.get(bar)?.map((mark, indexInBar) => mark.floating &&

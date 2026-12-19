@@ -23,6 +23,7 @@ export class Player {
   bpm: number;
   loop = false;
   metronome = true;
+  countInEnabled = true;
   running = false;
   private context?: AudioContext;
   private output?: DynamicsCompressorNode;
@@ -122,7 +123,7 @@ export class Player {
     if (this.running) return;
     const generation = ++this.generation;
     const context = await this.prepareContext();
-    if (this.metronomeOnly && !this.metronomeBus) {
+    if (!this.metronomeBus) {
       this.metronomeBus = context.createGain();
       this.metronomeBus.gain.value = Number(this.metronome);
       this.metronomeBus.connect(this.output!);
@@ -146,7 +147,7 @@ export class Player {
     this.cancelClicks();
     this.finished = undefined;
     this.pausedAt = undefined;
-    this.startRunning(context.currentTime);
+    this.startRunning(context.currentTime, !this.metronomeOnly && this.countInEnabled);
   }
 
   seek(bar: number, range?: BarRange) {
@@ -170,7 +171,7 @@ export class Player {
     return (Math.floor(tick / this.rangeLength) + 1) * this.rangeLength;
   }
 
-  private startRunning(now: number, countIn?: boolean) {
+  private startRunning(now: number, countIn: boolean) {
     this.startTick = this.heldTick;
     this.endTick = this.metronomeOnly || this.loop ? Infinity : this.endOfPass(this.startTick);
     this.startPlaybackClock(now, countIn);
@@ -179,7 +180,7 @@ export class Player {
     this.schedule();
   }
 
-  private startPlaybackClock(now: number, countIn = !this.metronomeOnly) {
+  private startPlaybackClock(now: number, countIn: boolean) {
     this.startTime = now + .055;
     this.countIn = undefined;
     if (countIn) {
@@ -232,7 +233,7 @@ export class Player {
     if (this.countIn && now < this.startTime) {
       this.discard(() => true);
       this.cancelClicks(now);
-      this.startPlaybackClock(now);
+      this.startPlaybackClock(now, true);
       this.schedule();
       return;
     }
@@ -307,7 +308,7 @@ export class Player {
   private schedule() {
     if (!this.running || !this.context || !this.timeline) return;
     const now = this.context.currentTime;
-    this.scheduleMetronome(now, this.timeline, this.metronomeBus ?? this.output!);
+    this.scheduleMetronome(now, this.timeline, this.metronomeBus!);
     if (!this.samples) return;
     const { hits } = this.song;
     this.scheduled = this.scheduled.filter(target => target.time >= now - .8);

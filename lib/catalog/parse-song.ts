@@ -1,4 +1,4 @@
-import { instruments, measureTicks, validateSong, type Hit, type Song, type SongSection } from "../music/song";
+import { instruments, songCategories, measureTicks, validateSong, type Hit, type Song, type SongSection } from "../music/song";
 
 function fields(value: unknown, at: string, allowed?: readonly string[]): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -67,12 +67,18 @@ function parseSections(value: unknown, bars: number): Song["sections"] {
 }
 
 export function parseSong(value: unknown): Song {
-  const data = fields(value, "song", ["version", "id", "title", "artist", "bpm", "ppqn", "timeSignature", "patterns", "bars", "sections"]);
+  const data = fields(value, "song", ["version", "id", "title", "artist", "categories", "bpm", "ppqn", "timeSignature", "patterns", "bars", "sections"]);
   if (data.version !== 1) throw new Error("Unsupported song version, expected 1");
   const id = nonemptyText(data.id, "id");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error("id must be a lowercase URL slug");
   const title = nonemptyText(data.title, "title");
   const artist = data.artist === undefined ? undefined : nonemptyText(data.artist, "artist");
+  const categories = data.categories ?? [];
+  if (data.categories === null || !Array.isArray(categories) ||
+      categories.some(category => !songCategories.includes(category)) ||
+      new Set(categories).size !== categories.length) {
+    throw new Error(`categories must be an array of unique values from ${songCategories.join(", ")}`);
+  }
   const bpm = integer(data.bpm, "bpm", 30, 240);
   const ppqn = integer(data.ppqn, "ppqn", 1);
   const timeSignature = parseMeter(data.timeSignature);
@@ -96,5 +102,5 @@ export function parseSong(value: unknown): Song {
     return localHits.map(hit => ({ ...hit, tick: index * length + hit.tick }));
   });
 
-  return validateSong({ id, title, artist, bpm, ppqn, timeSignature, bars, hits, sections: parseSections(data.sections, bars) });
+  return validateSong({ id, title, artist, categories, bpm, ppqn, timeSignature, bars, hits, sections: parseSections(data.sections, bars) });
 }

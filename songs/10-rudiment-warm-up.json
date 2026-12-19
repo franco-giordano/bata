@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "rudiment-warm-up",
+  "categories": ["practice", "warmup"],
   "title": "Rudiment warm-up",
   "bpm": 60,
   "ppqn": 1680,

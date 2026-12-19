@@ -110,3 +110,23 @@ test("tempo changes preserve position and timing scale", () => {
     assert.equal(clock.timeAt(ppqn * 2), 2.25);
   }
 });
+
+test("hi-hat variations repeat each PDF groove for four bars with an extra kick in each a variant", () => {
+  const lesson = catalog.find(song => song.id === "hi-hat-variations")!;
+  const bars = groupMeasures(lesson);
+  assert.deepEqual([lesson.bpm, bars.length], [80, 72]);
+  const hats = ["11101110", "11011101", "10111011", "01111111", "10101111", "10101110", "11101011", "11011010", "10100111"];
+  for (const [index, bar] of bars.entries()) {
+    const exercise = Math.floor(index / 8);
+    const alternate = index % 8 >= 4;
+    if (index % 4 === 0) {
+      const name = String(exercise + 1) + (alternate ? "a" : "");
+      assert.equal(lesson.sections?.[index]?.name, name);
+      assert.equal(lesson.sections?.[index]?.bars, 4);
+    }
+    const steps = (instrument: keyof typeof bar) => bar[instrument].map(hit => hit.tick / 420);
+    assert.deepEqual(steps("kick"), alternate ? [0, 8, 10] : [0, 8]);
+    assert.deepEqual(steps("snare"), [4, 12]);
+    assert.deepEqual(steps("hihat"), [...hats[exercise].repeat(2)].flatMap((bit, i) => bit === "1" ? [i] : []));
+  }
+});

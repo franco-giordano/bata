@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "./icon";
 import { PadControls } from "./pad-controls";
-import type { Song } from "../lib/music/song";
+import { songCategories, type Song, type SongCategory } from "../lib/music/song";
 import { useTranslations } from "use-intl";
 import { LanguageSelect } from "./language-provider";
 
-type LibrarySong = Pick<Song, "id" | "title" | "artist" | "timeSignature" | "bars" | "bpm">;
+type LibrarySong = Pick<Song, "id" | "title" | "artist" | "categories" | "timeSignature" | "bars" | "bpm">;
 
 const meterOf = (song: LibrarySong) => song.timeSignature.join("/");
 const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -17,14 +17,15 @@ export function Library({ songs }: { songs: readonly LibrarySong[] }) {
   const t = useTranslations();
   const titleOf = (song: LibrarySong) => t.has(`songs.${song.id}`) ? t(`songs.${song.id}`) : song.title;
   const [query, setQuery] = useState("");
-  const [meter, setMeter] = useState("");
-  const meters = [...new Set(songs.map(meterOf))];
+  const [category, setCategory] = useState<SongCategory | null>(null);
+  const categories = songCategories.filter(value => songs.some(song => song.categories?.includes(value)));
+  const label = (value: SongCategory) => t(`categories.${value}`);
   const terms = normalize(query.trim()).split(/\s+/);
   const found = songs.filter(song => {
-    const searchable = normalize(`${titleOf(song)} ${song.artist ?? ""} ${meterOf(song)} ${t("bar.count", { count: song.bars })} ${song.bpm} bpm`);
+    const searchable = normalize(`${titleOf(song)} ${song.artist ?? ""} ${song.categories?.map(label).join(" ") ?? ""} ${meterOf(song)} ${t("bar.count", { count: song.bars })} ${song.bpm} bpm`);
     return terms.every(term => searchable.includes(term));
   });
-  const visible = found.filter(song => !meter || meterOf(song) === meter);
+  const visible = found.filter(song => !category || song.categories?.includes(category));
 
   return <div className="library-shell">
     <title>{t("metadata.library", { title: t("library.title") })}</title>
@@ -43,11 +44,11 @@ export function Library({ songs }: { songs: readonly LibrarySong[] }) {
           onChange={event => setQuery(event.target.value)} />
       </div>
       <div className="filters" role="group" aria-label={t("library.filter")}>
-        <button aria-pressed={!meter} onClick={() => setMeter("")}>
+        <button aria-pressed={!category} onClick={() => setCategory(null)}>
           {t("library.all")} <span>{found.length}</span>
         </button>
-        {meters.map(value => <button key={value} aria-pressed={meter === value} onClick={() => setMeter(value)}>
-          {value} <span>{found.filter(song => meterOf(song) === value).length}</span>
+        {categories.map(value => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>
+          {label(value)} <span>{found.filter(song => song.categories?.includes(value)).length}</span>
         </button>)}
       </div>
       <ul className="catalog free-catalog">

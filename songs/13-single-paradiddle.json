@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "single-paradiddle",
+  "categories": ["practice", "warmup"],
   "title": "Single paradiddle",
   "bpm": 55,
   "ppqn": 1680,

@@ -46,6 +46,26 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
   const finishing = taking.current && player.ended;
   const scoreBusy = loading || calibrating || finishing;
 
+  const playbackKey = `bata2.playback.${song.id}`;
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(playbackKey);
+      if (!stored) return;
+      const settings = JSON.parse(stored);
+      if (typeof settings?.countIn === "boolean") player.countInEnabled = settings.countIn;
+      if (typeof settings?.metronome === "boolean") player.setMetronome(settings.metronome);
+      if (typeof settings?.loop === "boolean") player.setLoop(settings.loop);
+      refresh();
+    } catch { /* Keep the defaults when storage is unavailable or invalid. */ }
+  }, [player, playbackKey]);
+
+  function savePlaybackSettings() {
+    const { countInEnabled: countIn, metronome, loop } = player;
+    try { localStorage.setItem(playbackKey, JSON.stringify({ countIn, metronome, loop })); }
+    catch { /* The controls still work without browser storage. */ }
+    refresh();
+  }
+
   const revealBar = useCallback((bar: number) => {
     const viewport = scoreViewport.current;
     if (!viewport) return;
@@ -340,7 +360,11 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
               {score?.latest ? <LatestFeedback feedback={score.latest} /> : <span>{t("practice.playPad")}</span>}
             </> : <span>{t("practice.lastTake")}</span>}
           </p>
-          {!taking.current && <button className="small-button" onClick={() => setReportOpen(true)}>{t("practice.results")}</button>}
+          {taking.current ? <button className="small-button finish-button" disabled={finishing || calibrating || loading}
+            onClick={() => { player.finish(); refresh(); }}>
+            {finishing ? t("practice.finalizing") : t("practice.finishTake")}
+          </button> :
+            <button className="small-button" onClick={() => setReportOpen(true)}>{t("practice.results")}</button>}
         </div>
         {taking.current && <div className="practice-width live-totals"><GradeTotals totals={totals} /></div>}
       </div>}
@@ -352,7 +376,7 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
             <Icon name={free ? player.running ? "stop" : "record" : player.running ? "pause" : "play"} size={22} />
             {free && <span>{player.running ? t("practice.stop") : t("practice.record")}</span>}
           </button>
-          {canRestart && <button className="transport-toggle restart-button" onClick={() => void togglePlay(true)}
+          {canRestart && <button className="transport-toggle restart-button" aria-label={t("practice.restart")} onClick={() => void togglePlay(true)}
             disabled={loading || calibrating || finishing}>
             <Icon name="restart" size={19} /><span>{t("practice.restart")}</span>
           </button>}
@@ -370,19 +394,20 @@ export function Practice({ song, free = false }: { song: Song; free?: boolean })
             </div>
             <button className="icon-button" onClick={() => changeBpm(bpm + 1)} disabled={bpm >= 240} aria-label={t("practice.raiseBpm")}><Icon name="plus" size={16} /></button>
           </div>
-          {free ?
-            <button className="transport-toggle metronome-button" aria-label={t("practice.metronome")} aria-pressed={player.metronome}
-              onClick={() => { player.setMetronome(!player.metronome); refresh(); }}>
+          <div className="playback-options">
+            {!free && <button className="transport-toggle" aria-label={t("practice.countInToggle")} aria-pressed={player.countInEnabled}
+              onClick={() => { player.countInEnabled = !player.countInEnabled; savePlaybackSettings(); }}>
+              <Icon name="countIn" size={19} /><span>{t("practice.countInToggle")}</span>
+            </button>}
+            <button className="transport-toggle" aria-label={t("practice.metronome")} aria-pressed={player.metronome}
+              onClick={() => { player.setMetronome(!player.metronome); savePlaybackSettings(); }}>
               <Icon name="metronome" size={19} /><span>{t("practice.metronome")}</span>
-            </button> :
-            <button className="transport-toggle" aria-label={t("practice.loop")} aria-pressed={player.loop}
-              onClick={() => { player.setLoop(!player.loop); refresh(); }}>
+            </button>
+            {!free && <button className="transport-toggle" aria-label={t("practice.loop")} aria-pressed={player.loop}
+              onClick={() => { player.setLoop(!player.loop); savePlaybackSettings(); }}>
               <Icon name="loop" size={19} /><span>{t("practice.loop")}</span>
             </button>}
-          {!free && taking.current && <button className="small-button finish-button" disabled={finishing || calibrating || loading}
-            onClick={() => { player.finish(); refresh(); }}>
-            {finishing ? t("practice.finalizing") : t("practice.finishTake")}
-          </button>}
+          </div>
         </div>
       </footer>
     </div>}

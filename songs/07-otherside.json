@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "otherside",
+  "categories": ["songs"],
   "title": "Otherside (Adaptation)",
   "artist": "Red Hot Chili Peppers",
   "bpm": 123,
@@ -16,73 +17,84 @@
       [5040, "hihat", 68], [5040, "snare", 78]
     ],
     "opening-chorus": [
-      [0, "hihat", 67], [0, "kick", 89],
-      [1680, "hihat", 67], [1680, "snare", 82],
-      [3360, "hihat", 67], [3360, "kick", 89],
-      [5040, "hihat", 67], [5040, "snare", 82]
+      [0, "hihat", 65], [0, "kick", 102], [840, "hihat", 51], [840, "kick", 90],
+      [1680, "hihat", 65], [1680, "snare", 64], [2520, "hihat", 51],
+      [3360, "hihat", 65], [3360, "kick", 102], [4200, "hihat", 51], [4200, "kick", 90],
+      [5040, "hihat", 65], [5040, "snare", 64], [5880, "hihat", 51]
     ],
     "verse-a": [
-      [0, "hihat", 78], [0, "kick", 95],
-      [1680, "hihat", 72], [1680, "snare", 92],
-      [3360, "hihat", 78], [3360, "kick", 90],
-      [5040, "hihat", 72], [5040, "snare", 92]
+      [0, "hihat", 76], [0, "kick", 102], [420, "snare", 36], [840, "hihat", 62],
+      [1680, "hihat", 76], [1680, "snare", 101], [2520, "hihat", 62], [2940, "snare", 36],
+      [3360, "hihat", 76], [3780, "snare", 36], [4200, "hihat", 62], [4200, "kick", 90],
+      [5040, "hihat", 76], [5040, "snare", 101], [5880, "hihat", 62], [6300, "snare", 36]
     ],
     "verse-b": [
-      [0, "hihat", 78], [0, "kick", 95],
-      [1680, "hihat", 72], [1680, "snare", 92],
-      [3360, "hihat", 78], [4200, "kick", 90],
-      [5040, "hihat", 72], [5040, "snare", 92], [5880, "hihat", 65]
+      [0, "hihat", 80], [0, "kick", 102], [420, "snare", 36], [840, "hihat", 66],
+      [1680, "hihat", 80], [1680, "snare", 101], [2520, "hihat", 66], [2940, "snare", 36],
+      [3360, "hihat", 80], [3780, "snare", 36], [4200, "hihat", 66], [4200, "kick", 90],
+      [5040, "hihat", 80], [5040, "snare", 101], [5880, "hihat", 66]
     ],
     "pre-chorus": [
-      [0, "hihat", 83], [0, "kick", 96],
-      [1680, "hihat", 83], [1680, "snare", 94],
-      [3360, "hihat", 83], [3360, "kick", 96], [4200, "kick", 96],
-      [5040, "hihat", 83], [5040, "snare", 94]
+      [0, "hihat", 87], [0, "kick", 102], [840, "hihat", 73], [840, "kick", 90],
+      [1680, "hihat", 87], [1680, "snare", 101], [2520, "hihat", 73], [2940, "snare", 36],
+      [3360, "hihat", 87], [3360, "kick", 102], [4200, "hihat", 73], [4200, "kick", 90],
+      [5040, "hihat", 87], [5040, "snare", 101], [5880, "hihat", 73], [6300, "snare", 36]
     ],
     "chorus-a": [
-      [0, "hihat", 84], [0, "kick", 96], [840, "hihat", 76],
-      [1680, "hihat", 84], [1680, "snare", 100], [2520, "hihat", 76],
-      [3360, "hihat", 84], [3360, "kick", 96], [4200, "hihat", 76],
-      [5040, "hihat", 84], [5040, "snare", 100], [5880, "hihat", 76]
+      [0, "hihat", 96], [0, "kick", 102],
+      [1680, "hihat", 96], [1680, "snare", 110], [2940, "snare", 36],
+      [3360, "hihat", 96], [3780, "snare", 36], [4200, "kick", 90],
+      [5040, "hihat", 96], [5040, "snare", 110]
     ],
     "chorus-b": [
-      [0, "hihat", 84], [0, "kick", 96], [840, "hihat", 76],
-      [1680, "hihat", 84], [1680, "snare", 100], [2520, "hihat", 76],
-      [3360, "hihat", 84], [4200, "hihat", 76], [4200, "kick", 96],
-      [5040, "hihat", 84], [5040, "snare", 100], [5880, "hihat", 76]
+      [0, "hihat", 96], [0, "kick", 102],
+      [1680, "hihat", 96], [1680, "snare", 110], [2940, "snare", 36],
+      [3360, "hihat", 96], [3780, "snare", 36], [4200, "kick", 90],
+      [5040, "hihat", 96], [5040, "snare", 110], [6300, "snare", 36]
     ],
     "bridge-a": [
-      [0, "hihat", 70], [0, "kick", 96],
-      [1680, "hihat", 70], [2520, "kick", 96],
-      [3360, "hihat", 70], [3360, "snare", 96],
-      [5040, "hihat", 70]
+      [0, "hihat", 75], [0, "kick", 102],
+      [2520, "kick", 90],
+      [3360, "hihat", 75], [3360, "snare", 101]
     ],
     "bridge-b": [
-      [0, "hihat", 78], [0, "kick", 96], [840, "hihat", 70],
-      [1680, "hihat", 78], [2520, "hihat", 70],
-      [3360, "hihat", 78], [3360, "snare", 98], [4200, "hihat", 70],
-      [5040, "hihat", 78], [5040, "kick", 96], [5880, "hihat", 70]
+      [0, "hihat", 90], [0, "kick", 102],
+      [1680, "hihat", 90], [2520, "kick", 90],
+      [3360, "hihat", 90], [3360, "snare", 101], [4620, "snare", 36],
+      [5040, "hihat", 90], [5040, "kick", 102], [6300, "snare", 36]
     ],
     "solo": [
-      [0, "hihat", 85], [0, "kick", 96], [840, "kick", 96],
-      [1680, "hihat", 85], [1680, "snare", 100],
-      [3360, "hihat", 85], [3360, "kick", 96],
-      [5040, "hihat", 85], [5040, "snare", 100]
+      [0, "hihat", 95], [0, "kick", 102], [420, "snare", 36], [840, "hihat", 81],
+      [1680, "hihat", 95], [1680, "snare", 101], [2520, "hihat", 81], [2940, "snare", 36],
+      [3360, "hihat", 95], [3780, "snare", 36], [4200, "hihat", 81], [4200, "kick", 90],
+      [5040, "hihat", 95], [5040, "snare", 101], [5880, "hihat", 81], [6300, "snare", 36]
     ],
     "turnaround": [
-      [0, "hihat", 84], [0, "kick", 96],
-      [1680, "hihat", 84], [1680, "snare", 97],
-      [3360, "hihat", 84], [3360, "kick", 96],
-      [5040, "snare", 97], [5880, "snare", 97]
+      [0, "hihat", 80], [0, "kick", 102],
+      [1680, "hihat", 80], [1680, "snare", 101], [2940, "snare", 36],
+      [3360, "hihat", 80], [3780, "snare", 36], [4200, "kick", 90],
+      [5040, "snare", 101], [5880, "snare", 101], [6300, "snare", 101]
     ],
     "end": [
       [0, "hihat", 88], [0, "kick", 103]
+    ],
+    "build": [
+      [0, "hihat", 80], [0, "kick", 102],
+      [1680, "hihat", 80], [2520, "kick", 90],
+      [3360, "hihat", 80], [3360, "snare", 101], [4200, "snare", 101],
+      [5040, "hihat", 80], [5040, "snare", 101], [5460, "snare", 101], [5880, "snare", 101], [6300, "snare", 101]
+    ],
+    "opening-lift": [
+      [0, "hihat", 72], [0, "kick", 102], [840, "hihat", 58], [840, "kick", 90],
+      [1680, "hihat", 72], [1680, "snare", 75], [2520, "hihat", 58],
+      [3360, "hihat", 72], [3360, "kick", 102], [4200, "hihat", 58], [4200, "kick", 90],
+      [5040, "hihat", 72], [5040, "snare", 75], [5880, "hihat", 58], [6300, "snare", 36]
     ]
   },
   "bars": [
     "rest", "rest", "rest", "intro-pickup",
-    "opening-chorus", "opening-chorus", "opening-chorus", "verse-a", "opening-chorus", "opening-chorus", "opening-chorus", "verse-a",
-    "opening-chorus", "opening-chorus", "opening-chorus", "verse-a",
+    "opening-chorus", "opening-chorus", "opening-chorus", "opening-lift", "opening-chorus", "opening-chorus", "opening-chorus", "opening-lift",
+    "opening-chorus", "opening-chorus", "opening-chorus", "opening-lift",
     "verse-a", "verse-b", "verse-a", "verse-a", "verse-a", "verse-b", "verse-a", "verse-a",
     "verse-a",
     "verse-a", "verse-b", "verse-a", "verse-a", "verse-a", "verse-b", "verse-a", "verse-a",
@@ -97,8 +109,8 @@
     "pre-chorus", "pre-chorus", "pre-chorus", "pre-chorus",
     "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-b",
     "chorus-a", "chorus-b", "chorus-a", "turnaround",
-    "bridge-a", "bridge-a", "bridge-a", "bridge-a", "bridge-a", "bridge-a", "bridge-a", "bridge-a",
-    "bridge-b", "bridge-b", "bridge-b", "bridge-b", "bridge-b", "bridge-b", "bridge-b", "turnaround",
+    "bridge-a", "bridge-a", "bridge-a", "bridge-a", "bridge-a", "bridge-a", "bridge-a", "build",
+    "bridge-b", "bridge-b", "bridge-b", "bridge-b", "bridge-b", "bridge-b", "bridge-b", "build",
     "solo", "chorus-a", "solo", "chorus-a",
     "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-b",
     "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-b", "chorus-a", "chorus-b",
@@ -106,19 +118,19 @@
     "end", "rest"
   ],
   "sections": {
-    "1": { "id": "intro", "name": "Intro", "bars": 4 },
-    "5": { "id": "chorus1", "name": "Chorus 1", "bars": 12 },
-    "17": { "id": "verse1", "name": "Verse 1", "bars": 9 },
-    "26": { "id": "verse2", "name": "Verse 2", "bars": 10 },
-    "36": { "id": "pre-chorus1", "name": "Pre-chorus 1", "bars": 4 },
-    "40": { "id": "chorus2", "name": "Chorus 2", "bars": 12 },
-    "52": { "id": "verse3", "name": "Verse 3", "bars": 10 },
-    "62": { "id": "verse4", "name": "Verse 4", "bars": 10 },
-    "72": { "id": "pre-chorus2", "name": "Pre-chorus 2", "bars": 4 },
-    "76": { "id": "chorus3", "name": "Chorus 3", "bars": 12 },
-    "88": { "id": "break", "name": "Bridge", "bars": 16 },
-    "104": { "id": "guitar-solo", "name": "Guitar solo", "bars": 4 },
-    "108": { "id": "final-chorus", "name": "Final chorus", "bars": 20 },
-    "128": { "id": "outro", "name": "Outro", "bars": 2 }
+    "1": {"id": "intro", "name": "Intro", "bars": 4},
+    "5": {"id": "chorus1", "name": "Chorus 1", "bars": 12},
+    "17": {"id": "verse1", "name": "Verse 1", "bars": 9},
+    "26": {"id": "verse2", "name": "Verse 2", "bars": 10},
+    "36": {"id": "pre-chorus1", "name": "Pre-chorus 1", "bars": 4},
+    "40": {"id": "chorus2", "name": "Chorus 2", "bars": 12},
+    "52": {"id": "verse3", "name": "Verse 3", "bars": 10},
+    "62": {"id": "verse4", "name": "Verse 4", "bars": 10},
+    "72": {"id": "pre-chorus2", "name": "Pre-chorus 2", "bars": 4},
+    "76": {"id": "chorus3", "name": "Chorus 3", "bars": 12},
+    "88": {"id": "break", "name": "Bridge", "bars": 16},
+    "104": {"id": "guitar-solo", "name": "Guitar solo", "bars": 4},
+    "108": {"id": "final-chorus", "name": "Final chorus", "bars": 20},
+    "128": {"id": "outro", "name": "Outro", "bars": 2}
   }
 }

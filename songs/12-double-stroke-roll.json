@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "double-stroke-roll",
+  "categories": ["practice", "warmup", "basics"],
   "title": "Double-stroke roll",
   "bpm": 55,
   "ppqn": 1680,

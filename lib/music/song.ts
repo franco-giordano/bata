@@ -21,7 +21,11 @@ export interface SongSection {
   readonly bars: number;
 }
 
+export const songCategories = ["songs", "practice", "warmup", "basics"] as const;
+export type SongCategory = (typeof songCategories)[number];
+
 export interface Song {
+  readonly categories?: readonly SongCategory[];
   readonly id: string;
   readonly title: string;
   readonly artist?: string;

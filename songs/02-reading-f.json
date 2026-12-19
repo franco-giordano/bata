@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "reading-f",
+  "categories": ["practice", "basics"],
   "title": "Lectura I — F",
   "bpm": 80,
   "ppqn": 1680,

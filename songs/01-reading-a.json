@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "reading-a",
+  "categories": ["practice", "basics"],
   "title": "Lectura I — A",
   "bpm": 80,
   "ppqn": 1680,

@@ -6,6 +6,7 @@ const paths = {
   play: <path d="m9 5 11 7-11 7z" fill="currentColor" strokeLinejoin="round" />,
   record: <circle cx="12" cy="12" r="6" fill="currentColor" />,
   stop: <rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" />,
+  countIn: <><circle cx="12" cy="14" r="8" /><path d="M10 2h4m-2 0v4m0 4v4l3 2m3-8 2-2" /></>,
   metronome: <path d="M7 4h6l4 16H4L7 4Zm4 12 9-12M8 16h3" />,
   pause: <path d="M9 5v14m6-14v14" strokeWidth="3" />,
   restart: <path d="M4 10a8 8 0 1 1 2 8m-2-8V5m0 5h5" />,

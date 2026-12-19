@@ -9,6 +9,7 @@ const piece = {
   version: 1,
   id: "new-piece",
   title: "New piece",
+  categories: ["practice", "basics"],
   bpm: 90,
   ppqn: 120,
   timeSignature: [3, 8],
@@ -27,6 +28,7 @@ test("catalog discovers pieces in filename order and expands local ticks and sec
   const songs = loadCatalog(directory);
   assert.deepEqual(songs.map(song => song.id), ["new-piece", "second-piece"]);
   const [first] = songs;
+  assert.deepEqual(first.categories, piece.categories);
   assert.equal(first.bars, 4);
   assert.deepEqual(first.hits.map(({ tick, instrument, velocity }) => [tick, instrument, velocity]), [
     [0, "kick", 100], [120, "snare", 75], [375, "hihat", 60], [540, "kick", 100], [660, "snare", 75],
@@ -43,6 +45,9 @@ test("invalid piece data names the source file and offending field", t => {
   t.after(() => rmSync(directory, { recursive: true }));
   const file = join(directory, "invalid.json");
   const cases: [Record<string, unknown>, RegExp][] = [
+    [{ categories: "songs" }, /categories/],
+    [{ categories: ["unknown"] }, /categories/],
+    [{ categories: ["practice", "practice"] }, /categories/],
     [{ version: 2 }, /version/],
     [{ id: "free" }, /reserved/],
     [{ id: "always-on-the-run" }, /reserved/],

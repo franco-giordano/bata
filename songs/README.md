@@ -7,6 +7,7 @@ Add one `.json` file per piece in this folder. The build reads files in filename
   "version": 1,
   "id": "quarter-note-groove",
   "title": "Quarter-note groove",
+  "categories": ["practice", "basics"],
   "bpm": 80,
   "ppqn": 1680,
   "timeSignature": [4, 4],
@@ -24,6 +25,7 @@ Add one `.json` file per piece in this folder. The build reads files in filename
 | --- | --- |
 | `version` | The number `1`. |
 | `id`, `title`, `artist` | Use a unique lowercase ID of letters and numbers separated by hyphens. `free` and `always-on-the-run` are reserved. Provide a nonblank title. Artist is optional. |
+| `categories` | Optional list of unique tags from `songs`, `practice`, `warmup`, and `basics`. A piece appears under each assigned tag and once under All. Translate new tags under `categories` in both catalogs and add them to `songCategories`. |
 | `bpm` | Whole-number tempo from 30 to 240. |
 | `ppqn`, `timeSignature` | Positive integer ticks per quarter note and a `[numerator, denominator]` pair. The numerator is a positive integer and the denominator is 1, 2, 4, 8, or 16. Each bar must have an exact integer length of `ppqn × 4 × numerator ÷ denominator` ticks. |
 | `bars`, `patterns` | List at least one bar. A bar can contain an inline array of hits, a name from the optional `patterns` object, or an empty array for a rest. Each pattern defines one bar of hits. |

@@ -3,19 +3,26 @@
     "label": "Language",
     "browser": "Browser default"
   },
+  "categories": {
+    "songs": "Songs",
+    "practice": "Practice",
+    "warmup": "Warm-up",
+    "basics": "Basics"
+  },
   "library": {
     "title": "Library",
     "search": "Search exercises",
     "searchPlaceholder": "Search exercises…",
-    "filter": "Filter by time signature",
+    "filter": "Filter by category",
     "all": "All",
-    "exercises": "Exercises",
+    "exercises": "Songs and exercises",
     "result": "{count, plural, one {# result} other {# results}}",
     "empty": "No exercises found.",
     "meter": "Time signature {meter}"
   },
   "practice": {
     "back": "Back to library",
+    "countInToggle": "Count-in",
     "countIn": "Count-in {beat}/{total}",
     "padSheet": "Drum score",
     "scoreLoading": "Loading score…",
@@ -145,6 +152,7 @@
     "reading-j": "Reading I — J",
     "fills-practice": "Fills Practice",
     "free": "Free practice",
+    "hi-hat-variations": "Hi-hat variations",
     "californication": "Californication (Adaptation)",
     "stressed-out": "Stressed Out (Adaptation)",
     "otherside": "Otherside (Adaptation)",

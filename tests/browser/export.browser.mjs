@@ -241,7 +241,12 @@ test("search, filter, mobile navigation and direct desktop links in the export",
   try {
     await phone.goto(siteUrl);
     assert.equal(await phone.getByRole("heading", { name: "Biblioteca" }).count(), 1);
-    await phone.getByRole("button", { name: "4/4 4" }).click();
+    await phone.getByRole("button", { name: "Canciones 3" }).click();
+    await phone.getByText("3 resultados", { exact: true }).waitFor();
+    await phone.getByRole("searchbox").fill("Red Hot");
+    await phone.getByText("2 resultados", { exact: true }).waitFor();
+    await phone.getByRole("searchbox").clear();
+    await phone.getByRole("button", { name: "Básicos 5" }).click();
     await phone.getByRole("searchbox").fill("lectúra j");
     await phone.getByText("1 resultado", { exact: true }).waitFor();
     assert.equal(await phone.locator(".catalog:not(.free-catalog) li").count(), 1);
@@ -323,7 +328,7 @@ test("the fill lesson is searchable and engraves the full arrangement on mobile"
     await score.getByRole("img", { name: "Compás 10. Hi-hat: 4 golpes, Redoblante: 7 golpes y Bombo: 1 golpe", exact: true }).waitFor();
     assert.equal(await score.getByRole("img", { name: /\. Fill [A-D]\b/ }).count(), 0);
     await score.getByRole("img", { name: /Compás 11\. Estribillo 1 · 2 compases/ }).waitFor();
-    assert.ok(await score.getByText("Estribillo 1 · 2 compases", { exact: true }).isVisible());
+    assert.ok(await score.getByText("Estribillo 1", { exact: true }).isVisible());
     await score.getByRole("img", { name: /Compás 35\. Outro · 8 compases/ }).waitFor();
     const fillStaff = score.locator(".sheet-row").nth(9);
     await fillStaff.locator(".vf-notehead").first().waitFor({ state: "attached" });
@@ -528,11 +533,13 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
     const play = page.getByRole("button", { name: "Reproducir", exact: true });
     const pause = page.getByRole("button", { name: "Pausar", exact: true });
     const restart = page.getByRole("button", { name: "Reiniciar", exact: true });
-    const countIn = page.getByText(/Cuenta previa/);
+    const countIn = page.getByText(/Cuenta previa \d/);
     const loop = page.getByRole("button", { name: "Loop" });
     const active = bar => page.locator(`[data-measure="${bar}"][data-active]`);
     assert.equal(await restart.count(), 0);
-    assert.equal(await page.getByRole("button", { name: "Metrónomo" }).count(), 0);
+    assert.equal(await page.locator(".playback-options span:visible").count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Metrónomo" }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("button", { name: "Cuenta previa" }).getAttribute("aria-pressed"), "true");
     const bpm = page.getByRole("spinbutton", { name: "BPM" });
     await bpm.fill("240");
     await bpm.press("Enter");
@@ -550,6 +557,7 @@ test("guided practice counts in, keeps clicking, and can restart from the top af
     await pause.tap();
     await restart.waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    assert.equal((await restart.boundingBox()).y, (await loop.boundingBox()).y);
     const beforeResume = await page.evaluate(() => ({ clicks: window.clicks.length, drums: window.drums.length }));
     await play.tap();
     await countIn.waitFor();
@@ -834,7 +842,7 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
     await page.getByText("MIDI conectado").waitFor();
     await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).click();
     await page.getByRole("button", { name: "Reproducir" }).click();
-    const finish = page.locator(".transport").getByRole("button", { name: "Finalizar toma" });
+    const finish = page.locator(".feedback-strip").getByRole("button", { name: "Finalizar toma" });
     await finish.waitFor();
     await page.waitForFunction(() => window.firstSound?.context.getOutputTimestamp().performanceTime > 0);
     await page.evaluate(() => {
@@ -1107,6 +1115,106 @@ test("free recording engraves mixed rhythms and supports touch editing and undo 
     assert.equal(await sheet.getByRole("alert").count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("a four-bar hi-hat variation can be selected for looping", async () => {
+  const page = await browser.newPage({ locale: "en", viewport: { width: 1280, height: 900 } });
+  try {
+    await page.goto(siteUrl);
+    await page.getByRole("button", { name: /^Practice \d+$/ }).click();
+    await page.getByRole("link", { name: /Hi-hat variations.*72 bars/ }).click();
+    const score = page.locator(".score-viewport");
+    await score.getByText("1a", { exact: true }).waitFor();
+    const bar = number => score.getByRole("button", { name: `Go to bar ${number}`, exact: true });
+    await bar(5).dragTo(bar(8));
+    await page.getByText("Focus: bars 5–8", { exact: true }).waitFor();
+    const loop = page.getByRole("button", { name: "Loop" });
+    await loop.click();
+    assert.equal(await loop.getAttribute("aria-pressed"), "true");
+  } finally {
+    await page.close();
+  }
+});
+
+test("guided count-in and live metronome can be switched independently", { timeout: 10000 }, async () => {
+  const page = await browser.newPage({ locale: "en" });
+  try {
+    await page.addInitScript(() => {
+      const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (target, ...args) {
+        if (this instanceof GainNode && target instanceof DynamicsCompressorNode && !window.clickBus) {
+          window.clickBus = this;
+        }
+        return connect.call(this, target, ...args);
+      };
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (time) {
+        if (this.buffer) window.drumDelay ??= time - this.context.currentTime;
+        return start.call(this, time);
+      };
+    });
+    await page.goto(`${siteUrl}practice/reading-a/`);
+    const button = name => page.getByRole("button", { name, exact: true });
+    const count = button("Count-in");
+    const click = button("Metronome");
+    await count.click();
+    await click.click();
+    await button("Play").click();
+    await page.waitForFunction(() => window.drumDelay !== undefined);
+    assert.ok(await page.evaluate(() => window.drumDelay < .2));
+    assert.equal(await page.evaluate(() => window.clickBus.gain.value), 0);
+    await click.click();
+    await page.waitForFunction(() => window.clickBus.gain.value === 1);
+    assert.equal(await count.getAttribute("aria-pressed"), "false");
+    await button("Pause").click();
+    await count.click();
+    await click.click();
+    await button("Play").click();
+    await page.getByText(/Count-in 1\/4/).waitFor();
+    assert.equal(await page.evaluate(() => window.clickBus.gain.value), 0);
+  } finally {
+    await page.close();
+  }
+});
+
+test("playback settings follow each song and the tempo stays put when paused", async () => {
+  const page = await browser.newPage({ locale: "en", viewport: { width: 360, height: 780 } });
+  try {
+    const options = page.locator(".playback-options button");
+    const states = () => options.evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-pressed")));
+    const defaults = ["true", "true", "false"];
+    const changed = ["false", "false", "true"];
+    const back = page.getByRole("link", { name: "Back to library" });
+    const ready = () => page.waitForSelector(".play-button:enabled");
+    await page.goto(`${siteUrl}practice/reading-a/`);
+    await ready();
+    for (const button of await options.all()) await button.click();
+    assert.deepEqual(await states(), changed);
+    await back.click();
+    await page.getByRole("link", { name: /Reading I — F/ }).click();
+    await ready();
+    assert.deepEqual(await states(), defaults);
+    await back.click();
+    await page.getByRole("link", { name: /Reading I — A/ }).click();
+    await ready();
+    assert.deepEqual(await states(), changed);
+    await page.reload();
+    await ready();
+    assert.deepEqual(await states(), changed);
+    for (const width of [360, 320, 1280]) {
+      await page.setViewportSize({ width, height: 780 });
+      const tempo = page.locator(".tempo-control");
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      const pause = page.getByRole("button", { name: "Pause", exact: true });
+      await pause.waitFor();
+      const before = await tempo.boundingBox();
+      await pause.click();
+      await page.locator(".restart-button").waitFor();
+      assert.deepEqual(await tempo.boundingBox(), before);
+    }
   } finally {
     await page.close();
   }

@@ -1,6 +1,7 @@
 {
   "version": 1,
   "id": "single-stroke-roll",
+  "categories": ["practice", "warmup", "basics"],
   "title": "Single-stroke roll",
   "bpm": 60,
   "ppqn": 1680,
