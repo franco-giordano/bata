@@ -246,7 +246,16 @@ test("search, filter, mobile navigation and direct desktop links in the export",
     await phone.getByRole("searchbox").fill("Red Hot");
     await phone.getByText("2 resultados", { exact: true }).waitFor();
     await phone.getByRole("searchbox").clear();
-    await phone.getByRole("button", { name: "Básicos 5" }).click();
+    const filters = phone.locator(".filters");
+    const basics = phone.getByRole("button", { name: "Básicos 5" });
+    assert.equal((await basics.boundingBox()).y, (await filters.locator("button").first().boundingBox()).y);
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 390);
+    await basics.tap();
+    await phone.getByText("5 resultados", { exact: true }).waitFor();
+    assert.ok(await filters.evaluate(row => {
+      const selected = row.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+      return row.scrollLeft > 0 && selected.right <= row.getBoundingClientRect().right;
+    }));
     await phone.getByRole("searchbox").fill("lectúra j");
     await phone.getByText("1 resultado", { exact: true }).waitFor();
     assert.equal(await phone.locator(".catalog:not(.free-catalog) li").count(), 1);

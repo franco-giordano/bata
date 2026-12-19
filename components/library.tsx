@@ -27,6 +27,11 @@ export function Library({ songs }: { songs: readonly LibrarySong[] }) {
   });
   const visible = found.filter(song => !category || song.categories?.includes(category));
 
+  function selectCategory(button: HTMLButtonElement, value: SongCategory | null) {
+    setCategory(value);
+    button.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
   return <div className="library-shell">
     <title>{t("metadata.library", { title: t("library.title") })}</title>
     <meta name="description" content={t("metadata.description")} />
@@ -44,10 +49,10 @@ export function Library({ songs }: { songs: readonly LibrarySong[] }) {
           onChange={event => setQuery(event.target.value)} />
       </div>
       <div className="filters" role="group" aria-label={t("library.filter")}>
-        <button aria-pressed={!category} onClick={() => setCategory(null)}>
+        <button aria-pressed={!category} onClick={event => selectCategory(event.currentTarget, null)}>
           {t("library.all")} <span>{found.length}</span>
         </button>
-        {categories.map(value => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>
+        {categories.map(value => <button key={value} aria-pressed={category === value} onClick={event => selectCategory(event.currentTarget, value)}>
           {label(value)} <span>{found.filter(song => song.categories?.includes(value)).length}</span>
         </button>)}
       </div>
