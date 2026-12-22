@@ -654,6 +654,13 @@ test("dragging across bars limits playback, looping and the scored take", { time
       assert.deepEqual(await bars.evaluateAll(items => items.map(bar => bar.dataset.measure)), ["4", "5"]);
     }
     assert.equal(await report.locator('.totals > [data-grade="onTime"] dd').textContent(), "1");
+    const counts = await report.locator(".totals dd").evaluateAll(items => items.map(item => Number(item.textContent)));
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    const distribution = report.locator(".grade-distribution");
+    const width = (await distribution.boundingBox()).width;
+    const segments = await distribution.locator("span").evaluateAll(items => items.map(item => item.getBoundingClientRect().width));
+    assert.equal(segments.length, counts.length);
+    counts.forEach((count, index) => assert.ok(Math.abs(segments[index] - width * count / total) < 1));
 
     await page.getByRole("button", { name: "Return to practice" }).click();
     await jump(5).click();
@@ -835,34 +842,40 @@ test("top-right MIDI settings and the same MIDI connection work across library, 
   }
 });
 
+async function startReadingTake(page, mappings, hits) {
+  await installMidiFixture(page, { mappings });
+  await page.addInitScript(() => {
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (time, ...args) {
+      window.firstSound ??= { time, context: this.context };
+      return start.call(this, time, ...args);
+    };
+  });
+  await page.goto(`${siteUrl}practice/reading-a/`);
+  await page.getByRole("button", { name: "MIDI", exact: true }).click();
+  await page.getByText("MIDI conectado").waitFor();
+  await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).click();
+  await page.getByRole("button", { name: "Reproducir" }).click();
+  const finish = page.locator(".feedback-strip").getByRole("button", { name: "Finalizar toma" });
+  await finish.waitFor();
+  await page.waitForFunction(() => window.firstSound?.context.getOutputTimestamp().performanceTime > 0);
+  await page.evaluate(hits => {
+    const { context, time } = window.firstSound;
+    for (const [note, seconds] of hits) {
+      const stamp = context.getOutputTimestamp();
+      const expected = stamp.performanceTime + (time + seconds - stamp.contextTime) * 1000;
+      setTimeout(() => window.midiData([0x99, note, 95], expected),
+        expected + 15 - performance.now());
+    }
+  }, hits);
+  return finish;
+}
+
 test("MIDI hits color the live score and appear in the finished take", { timeout: 12000 }, async () => {
   const page = await browser.newPage({ locale: "es-AR", viewport: { width: 390, height: 800 } });
   try {
-    await installMidiFixture(page, { mappings: { 36: "kick", 38: "snare" } });
-    await page.addInitScript(() => {
-      const { start } = AudioBufferSourceNode.prototype;
-      AudioBufferSourceNode.prototype.start = function (time, ...args) {
-        window.firstSound ??= { time, context: this.context };
-        return start.call(this, time, ...args);
-      };
-    });
-    await page.goto(`${siteUrl}practice/reading-a/`);
-    await page.getByRole("button", { name: "MIDI", exact: true }).click();
-    await page.getByText("MIDI conectado").waitFor();
-    await page.getByRole("button", { name: "Cerrar ajustes MIDI" }).click();
-    await page.getByRole("button", { name: "Reproducir" }).click();
-    const finish = page.locator(".feedback-strip").getByRole("button", { name: "Finalizar toma" });
-    await finish.waitFor();
-    await page.waitForFunction(() => window.firstSound?.context.getOutputTimestamp().performanceTime > 0);
-    await page.evaluate(() => {
-      const { context, time } = window.firstSound;
-      for (const [note, seconds] of [[38, .75], [36, 1.05], [36, 1.435], [38, 2.32]]) {
-        const stamp = context.getOutputTimestamp();
-        const expected = stamp.performanceTime + (time + seconds - stamp.contextTime) * 1000;
-        setTimeout(() => window.midiData([0x99, note, 95], expected),
-          expected + 15 - performance.now());
-      }
-    });
+    const finish = await startReadingTake(page, { 36: "kick", 38: "snare" },
+      [[38, .75], [36, 1.05], [36, 1.435], [38, 2.32]]);
     for (const grade of ["missed", "onTime", "early", "late"]) {
       await page.locator(`.vf-notehead[data-grade="${grade}"]`).waitFor({ state: "attached" });
     }
@@ -876,11 +889,18 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
     for (const grade of ["onTime", "early", "late", "missed", "extra"]) {
       assert.equal(await report.locator(`.totals > [data-grade="${grade}"] dd`).textContent(), "1");
     }
+    assert.equal(await report.locator(".on-time-rate strong").textContent(), "20%");
+    const summary = report.locator(".take-summary");
+    assert.ok((await summary.boundingBox()).height <= 48);
+    assert.ok(await summary.evaluate(node => node.scrollWidth <= node.clientWidth));
     const exercise = report.getByRole("region", { name: "Ejercicio" });
     const performance = report.getByRole("region", { name: "Tu interpretación" });
-    await exercise.locator('.vf-notehead[data-grade="missed"]').waitFor({ state: "attached" });
+    const missed = exercise.locator('.vf-notehead[data-grade="missed"] text');
+    assert.equal(await missed.evaluate(node => getComputedStyle(node).fill), "rgb(164, 32, 32)");
+    assert.equal(await exercise.locator(".vf-notehead[data-grade]").count(), 1);
     await performance.locator('.vf-notehead[data-grade="extra"]').waitFor({ state: "attached" });
-    assert.equal(await performance.locator('.vf-notehead[data-grade="missed"]').count(), 0);
+    const grades = await performance.locator(".vf-notehead[data-grade]").evaluateAll(heads => heads.map(head => head.dataset.grade));
+    assert.deepEqual(grades.sort(), ["early", "extra", "late", "onTime"]);
     assert.equal(await exercise.locator("[data-measure]").count(), 1);
     assert.equal(await performance.locator("[data-measure]").count(), 1);
     await page.locator(".practice-header").getByRole("button", { name: "Volver a la práctica" }).click();
@@ -888,6 +908,29 @@ test("MIDI hits color the live score and appear in the finished take", { timeout
     assert.ok(page.url().endsWith("/practice/reading-a/"));
     await page.getByRole("button", { name: "Ver resultados" }).click();
     await page.getByRole("heading", { name: "Resultados de la toma" }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test("hi-hat timing colors appear only on the performance on a small screen", { timeout: 12000 }, async () => {
+  const page = await browser.newPage({ locale: "es-AR", viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true });
+  try {
+    const finish = await startReadingTake(page, { 42: "hihat" }, [[42, .69], [42, 1.56]]);
+    await page.locator('.vf-notehead[data-grade="late"]').waitFor({ state: "attached" });
+    await finish.tap();
+    const exercise = page.getByRole("region", { name: "Ejercicio" });
+    const performance = page.getByRole("region", { name: "Tu interpretación" });
+    const hihat = '.vf-notehead[data-instrument="hihat"]';
+    await exercise.locator(`${hihat}[data-grade="missed"]`).waitFor({ state: "attached" });
+    const unmarked = exercise.locator(`${hihat}:not([data-grade]) text`);
+    assert.ok(await unmarked.count() >= 2);
+    assert.ok(await unmarked.evaluateAll(notes => notes.every(note => getComputedStyle(note).fill === "rgb(26, 25, 23)")));
+    for (const [grade, color] of [["early", "rgb(38, 86, 135)"], ["late", "rgb(132, 72, 0)"]]) {
+      const cross = performance.locator(`${hihat}[data-grade="${grade}"] text`);
+      assert.deepEqual(await cross.evaluate(node => [getComputedStyle(node).stroke, getComputedStyle(node).fill]), [color, color]);
+    }
+    assert.ok(await page.locator(".take-summary").evaluate(node => node.offsetHeight <= 48 && node.scrollWidth <= node.clientWidth));
   } finally {
     await page.close();
   }

@@ -215,10 +215,6 @@ a { color: inherit; text-decoration: none; }
 .midi-devices { list-style: none; padding: 0; margin: 5px 0 0; }
 .midi-device { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detected { color: var(--muted); font-size: 11px; }
-.totals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
-.totals > div { min-width: 0; text-align: center; padding: 4px 1px; background: var(--soft); }
-.totals dt { font-size: 10px; color: var(--muted); }
-.totals dd { font-size: 14px; font-weight: 600; }
 
 @media (min-width: 640px) {
   .library { padding-top: 43px; }
@@ -235,6 +231,9 @@ a { color: inherit; text-decoration: none; }
 [data-grade="missed"] { --grade: #a42020; --grade-bg: #fae4e2; }
 [data-grade="extra"] { --grade: #663d83; --grade-bg: #efe5f6; }
 .engraved-staff .vf-notehead[data-grade] text { fill: var(--grade); }
+.take-report .vf-notehead[data-instrument="hihat"][data-grade] text {
+  stroke: var(--grade); stroke-width: 1.4px; stroke-linejoin: round;
+}
 .extra-mark {
   position: absolute; bottom: 4px; translate: -50% 0; min-width: 16px; height: 16px;
   text-align: center; line-height: 15px; color: var(--grade); background: var(--grade-bg);
@@ -242,11 +241,15 @@ a { color: inherit; text-decoration: none; }
 }
 .grade-badge { color: var(--grade); font-weight: 650; white-space: nowrap; }
 .grade-badge > span { font-family: var(--mono); font-weight: 650; }
-.totals > div[data-grade] { color: var(--grade); background: var(--grade-bg); border-radius: 2px; }
+.totals > div { color: var(--grade); text-align: center; }
+.totals dd { font-size: 14px; font-weight: 600; }
 .feedback-strip { background: var(--paper); border-top: 1px solid var(--line); }
 .feedback-strip-inner { min-height: 47px; display: flex; gap: 8px; align-items: center; }
 .feedback-strip-inner { justify-content: space-between; }
 .live-totals { padding-bottom: 6px; }
+.live-totals .totals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.live-totals .totals > div { min-width: 0; padding: 4px 1px; background: var(--grade-bg); border-radius: 2px; }
+.live-totals dt { font-size: 10px; }
 .feedback-status { display: flex; flex-wrap: wrap; gap: 3px 7px; align-items: baseline; min-width: 0; font-size: 12px; }
 .feedback-status .mono { font-size: 11px; }
 .feedback-instrument { color: var(--muted); }
@@ -262,9 +265,35 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--line); background: var(--paper); border-radius: 4px; min-height: 34px; padding: 4px 8px; font-size: 13px;
   margin-left: 4px;
 }
-.take-report .totals { gap: 4px; }
-.take-report .totals > div { padding: 7px 1px; }
-.take-report .totals dd { font-size: 16px; }
+.take-summary {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: 8px auto;
+  gap: 5px clamp(8px, 3vw, 20px); min-height: 48px;
+}
+.on-time-rate {
+  grid-row: span 2; display: grid; place-content: center; text-align: center;
+  min-width: 62px; padding-inline: 4px; border-radius: 4px; background: var(--grade-bg); color: var(--grade);
+  font-size: 11px; font-weight: 600; line-height: 14px;
+}
+.on-time-rate strong { font: 700 21px/24px var(--title); letter-spacing: -.04em; }
+.grade-distribution { display: flex; overflow: hidden; border-radius: 2px; }
+.grade-distribution span { background: color-mix(in srgb, var(--grade) 32%, var(--grade-bg)); }
+.take-summary .totals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.take-summary .totals > div { background: var(--grade-bg); border-radius: 2px; padding-inline: 1px; }
+.take-summary dt { height: 15px; font-size: clamp(10px, 3.2vw, 12px); line-height: 15px; }
+.take-summary dd { font-size: 16px; line-height: 20px; }
+@media (max-width: 429px) {
+  .take-summary .grade-badge:not([data-grade="early"], [data-grade="late"]) > span { display: none; }
+  .take-summary dt { font-size: clamp(10px, 2.8vw, 12px); letter-spacing: -.02em; }
+  .take-summary .totals { gap: 2px; }
+  .on-time-rate { min-width: 58px; padding-inline: 2px; }
+}
+@media (min-width: 640px) {
+  .take-summary { grid-template-rows: 10px auto; row-gap: 6px; }
+  .on-time-rate { min-width: 84px; font-size: 12px; }
+  .on-time-rate strong { font-size: 24px; line-height: 26px; }
+  .take-summary .totals > div { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .take-summary dt { font-size: clamp(12px, 2vw, 14px); }
+}
 .report-scores {
   position: relative; flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 16px;
 }

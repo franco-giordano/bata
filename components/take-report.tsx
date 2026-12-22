@@ -2,7 +2,7 @@ import { useTranslations } from "use-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { instruments, measureTicks, type Hit, type Song } from "../lib/music/song";
 import { noteMarkKey, type ScoreMark, type Take } from "../lib/practice/take";
-import { GradeTotals } from "./feedback";
+import { TakeSummary } from "./feedback";
 import { Score } from "./score";
 
 function syncScroll(source: HTMLDivElement, other: HTMLDivElement | null) {
@@ -19,7 +19,6 @@ export function TakeReport({ song, take }: { song: Song; take: Take }) {
   const length = measureTicks(song.ppqn, song.timeSignature);
   const { firstBar, bars: takeBars } = pass;
   const bars = takeBars.length;
-  const hasResults = Object.values(pass.totals).some(Boolean);
   const referenceInstruments = useMemo(() => new Set(instruments.filter(instrument => !playedInstruments.has(instrument))),
     [playedInstruments]);
 
@@ -41,8 +40,9 @@ export function TakeReport({ song, take }: { song: Song; take: Take }) {
     const written = new Set(events.flatMap(({ feedback, writtenTick }) =>
       writtenTick !== undefined && feedback.grade !== "extra" ? [noteMarkKey(writtenTick, feedback.instrument)] : []));
     for (const { feedback, tick, writtenTick } of events) {
-      if (feedback.grade !== "extra") {
+      if (feedback.grade === "missed") {
         exerciseMarks.push({ tick: tick - start, instrument: feedback.instrument, grade: feedback.grade });
+        continue;
       }
       if (writtenTick === undefined || !feedback.played) continue;
       const key = noteMarkKey(writtenTick, feedback.instrument);
@@ -71,8 +71,7 @@ export function TakeReport({ song, take }: { song: Song; take: Take }) {
       onChange={event => setPassIndex(Number(event.target.value))}>
       {passes.map(({ pass }, index) => <option key={pass} value={index}>{pass + 1}</option>)}
     </select></label>}
-    <GradeTotals totals={pass.totals} />
-    {!hasResults && <p className="report-empty">{t("report.empty")}</p>}
+    <TakeSummary totals={pass.totals} />
     <div className="report-scores">
       <section className="report-pane" aria-labelledby="report-exercise">
         <h2 id="report-exercise">{t("report.exercise")}</h2>

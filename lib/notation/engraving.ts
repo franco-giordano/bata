@@ -307,7 +307,9 @@ export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayou
           for (const [index, key] of note.getKeys().entries()) {
             const instrument = instruments.find(instrument => keys[instrument] === key);
             const element = note.noteHeads[index]?.getSVGElement();
-            if (instrument && element) heads.set(noteMarkKey(tick, instrument), element);
+            if (!instrument || !element) continue;
+            element.dataset.instrument = instrument;
+            heads.set(noteMarkKey(tick, instrument), element);
           }
         }
         if (!current || (current.rest && !rest)) {
