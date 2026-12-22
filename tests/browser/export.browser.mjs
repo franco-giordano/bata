@@ -1256,7 +1256,7 @@ test("playback settings follow each song and the tempo stays put when paused", a
     await page.reload();
     await ready();
     assert.deepEqual(await states(), changed);
-    for (const width of [360, 320, 1280]) {
+    for (const width of [360, 320, 640, 1280]) {
       await page.setViewportSize({ width, height: 780 });
       const tempo = page.locator(".tempo-control");
       await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -1264,7 +1264,9 @@ test("playback settings follow each song and the tempo stays put when paused", a
       await pause.waitFor();
       const before = await tempo.boundingBox();
       await pause.click();
-      await page.locator(".restart-button").waitFor();
+      const restartIcon = page.locator(".restart-button svg");
+      await restartIcon.waitFor();
+      assert.equal((await restartIcon.boundingBox()).width, 19);
       assert.deepEqual(await tempo.boundingBox(), before);
     }
   } finally {

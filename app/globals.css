@@ -218,11 +218,15 @@ a { color: inherit; text-decoration: none; }
 
 @media (min-width: 640px) {
   .library { padding-top: 43px; }
-  .transport-inner { justify-content: center; gap: 12px; }
+  .transport-inner { --restart-width: 90px; --transport-gap: 12px; justify-content: center; gap: var(--transport-gap); }
   .playback-options .transport-toggle { padding-inline: 10px; }
-  .play-button:not(.record-button):not(:has(+ .restart-button)) { margin-right: 74px; }
+  .play-button:not(.record-button):not(:has(+ .restart-button)) {
+    margin-right: calc(var(--restart-width) + var(--transport-gap));
+  }
   .tempo-control { margin-left: 0; }
-  .transport-toggle { width: 62px; flex-direction: row; gap: 4px; font-size: 11px; }
+  .transport-toggle { flex-direction: row; gap: 4px; font-size: 11px; }
+  .restart-button { width: var(--restart-width); }
+  .restart-button svg { flex-shrink: 0; }
 }
 
 [data-grade="onTime"] { --grade: #245f43; --grade-bg: #e2eee6; }
