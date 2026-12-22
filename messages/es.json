@@ -3,6 +3,12 @@
     "label": "Idioma",
     "browser": "Idioma del navegador"
   },
+  "theme": {
+    "label": "Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
   "categories": {
     "songs": "Canciones",
     "practice": "Práctica",

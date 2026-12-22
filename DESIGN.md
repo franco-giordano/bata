@@ -1,15 +1,17 @@
 ---
 name: "Groove Sheet"
-description: "Minimalist, paper-inspired drum notation and practice interface with crisp monospace telemetry and high-contrast ink."
+description: "Minimalist drum notation and practice interface with paper and graphite palettes and monospaced readouts."
 ---
 
 ## Overview
 
-Groove Sheet is a focused drum notation and rhythm practice design for reading on mobile. A warm paper surface, deep charcoal ink, and hairline rules keep the score legible. Vermilion distinguishes the live playhead, progress indicator, and active measure number from the written notes.
+Groove Sheet is a focused drum notation and rhythm practice design for reading on mobile. Flat surfaces and thin rules keep the score legible in both themes. Vermilion distinguishes the live playhead, progress indicator, and active measure number from the written notes.
 
 ## Colors
 
-The light palette lives in [app/globals.css](app/globals.css). Paper is `#FAF8F5`, ink is `#1A1917`, muted text is `#66625B`, and outlines are `#D9D4CC`. The playhead and progress use `#C83226`. The darker `#A51610` also marks keyboard focus and errors. Focused ranges have a tinted background and an inset rule, while scored hits and feedback use a separate palette for the five timing grades. Take review uses muted gray for reference instruments.
+The app follows the system color scheme by default and responds to changes as they happen. The theme selector between language and MIDI in the library saves a light or dark override in the browser for all views. Choosing **System default** clears it.
+
+Both palettes live in [app/globals.css](app/globals.css). Light mode uses warm paper and charcoal ink. Dark mode uses graphite for the page, slightly lighter gray for controls, and off-white for text, notes, and primary buttons. The playhead, progress, and active measure number use vermilion. Staff lines and range highlights use quieter grays in dark mode. Scored hits and feedback use a separate palette for the five timing grades. Take review uses muted gray for reference instruments.
 
 ## Typography
 

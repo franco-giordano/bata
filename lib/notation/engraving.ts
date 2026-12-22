@@ -32,7 +32,7 @@ export interface EngravedMeasure {
 
 const keys = { hihat: "g/5/x2", snare: "c/5", kick: "f/4" };
 const repeatLabels = { hihat: "HH", snare: "R", kick: "B" };
-const referenceStyle = { fillStyle: "#8a857d", strokeStyle: "#8a857d" };
+const referenceStyle = { fillStyle: "var(--reference)", strokeStyle: "var(--reference)" };
 
 const shortestDuration = 128;
 const straightValues: { duration: number; dots: number; units: number }[] = [];
@@ -88,6 +88,8 @@ function writeNote(hits: readonly Hit[], duration: number, lower: boolean, whole
     alignCenter: wholeRest,
     restLine: hits.length || wholeRest ? undefined : restLine ?? (lower ? 0 : 3),
   });
+  // VexFlow defaults stems to black independently of the SVG context.
+  note.setStemStyle({ strokeStyle: "var(--notation)" });
   for (let index = 0; index < dots; index++) Dot.buildAndAttach([note], { all: true });
   if (hits.length > noteKeys.length) {
     const label = instruments.flatMap(instrument => {
@@ -269,7 +271,7 @@ export function engraveRow(host: HTMLDivElement, measures: readonly MeasureLayou
   length: number, referenceInstruments?: ReadonlySet<Instrument>) {
   const renderer = new Renderer(host, Renderer.Backends.SVG).resize(width, measures[0].transcription ? 188 : staffHeight);
   const context = renderer.getContext();
-  context.setFillStyle("#1a1917").setStrokeStyle("#1a1917");
+  context.setFillStyle("var(--notation)").setStrokeStyle("var(--notation)");
   host.querySelector("svg")?.setAttribute("aria-hidden", "true");
   const referenceKeys = referenceInstruments && new Set([...referenceInstruments].map(instrument => keys[instrument]));
 

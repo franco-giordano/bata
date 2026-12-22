@@ -7,6 +7,7 @@ import { PadControls } from "./pad-controls";
 import { songCategories, type Song, type SongCategory } from "../lib/music/song";
 import { useTranslations } from "use-intl";
 import { LanguageSelect } from "./language-provider";
+import { ThemeSelect } from "./theme-provider";
 
 type LibrarySong = Pick<Song, "id" | "title" | "artist" | "categories" | "timeSignature" | "bars" | "bpm">;
 
@@ -38,7 +39,7 @@ export function Library({ songs }: { songs: readonly LibrarySong[] }) {
     <header className="library-header">
       <div className="library-width library-toolbar">
         <div className="wordmark"><span className="brand-icon"><Icon name="brand" size={20} /></span>Bata</div>
-        <div className="header-controls"><LanguageSelect /><PadControls /></div>
+        <div className="header-controls"><LanguageSelect /><ThemeSelect /><PadControls /></div>
       </div>
     </header>
     <main className="library-width library">

@@ -218,7 +218,55 @@ test("browser language, live override and localized metadata on existing URLs", 
   }
 });
 
-test("a language override works when browser storage is unavailable", async () => {
+test("the library theme follows the system or a saved choice throughout practice", async () => {
+  const page = await browser.newPage({ locale: "en-GB", colorScheme: "dark", viewport: { width: 320, height: 720 } });
+  const theme = page.getByRole("combobox", { name: "Theme" });
+  const paper = () => page.locator("body").evaluate(body => getComputedStyle(body).backgroundColor);
+  const light = "rgb(250, 248, 245)";
+  const dark = "rgb(25, 25, 25)";
+  const darkNotation = "rgb(232, 230, 226)";
+  try {
+    await page.goto(siteUrl);
+    assert.equal(await theme.inputValue(), "system");
+    assert.equal(await paper(), dark);
+    const language = await page.getByRole("combobox", { name: "Language" }).boundingBox();
+    const control = await theme.boundingBox();
+    const midi = await page.locator(".pad-button").boundingBox();
+    assert.ok(language.x + language.width <= control.x && control.x + control.width <= midi.x);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+
+    await page.emulateMedia({ colorScheme: "light" });
+    assert.equal(await paper(), light);
+    await theme.selectOption("dark");
+    assert.equal(await paper(), dark);
+    await page.getByRole("link", { name: /Reading I — F/ }).click();
+    await page.waitForURL("**/practice/reading-f/");
+    await page.reload();
+    const note = page.locator(".vf-notehead text").first();
+    assert.equal(await note.evaluate(node => getComputedStyle(node).fill), darkNotation);
+    const stem = page.locator(".vf-stem path").first();
+    assert.equal(await stem.evaluate(node => getComputedStyle(node).stroke), darkNotation);
+    const staffLine = page.locator(".vf-stave > path").first();
+    assert.equal(await staffLine.evaluate(node => getComputedStyle(node).stroke), "rgb(119, 119, 119)");
+    assert.equal(await paper(), dark);
+    assert.equal(await theme.count(), 0);
+
+    await page.getByRole("link", { name: "Back to library" }).click();
+    assert.equal(await theme.inputValue(), "dark");
+    await theme.selectOption("light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    assert.equal(await paper(), light);
+    await theme.selectOption("system");
+    assert.equal(await paper(), dark);
+    await page.reload();
+    assert.equal(await theme.inputValue(), "system");
+    assert.equal(await paper(), dark);
+  } finally {
+    await page.close();
+  }
+});
+
+test("language and theme overrides work when browser storage is unavailable", async () => {
   const page = await browser.newPage({ locale: "fr-FR" });
   try {
     await page.addInitScript(() => {
@@ -226,9 +274,11 @@ test("a language override works when browser storage is unavailable", async () =
     });
     await page.goto(siteUrl);
     await page.getByRole("heading", { name: "Biblioteca" }).waitFor();
+    await page.getByRole("combobox", { name: "Tema" }).selectOption({ label: "Oscuro" });
     await page.getByRole("combobox", { name: "Idioma" }).selectOption("en");
     await page.getByRole("link", { name: /Reading I — A/ }).click();
     await page.getByRole("heading", { name: "Reading I — A" }).waitFor();
+    assert.equal(await page.locator("html").evaluate(node => getComputedStyle(node).colorScheme), "dark");
   } finally {
     await page.close();
   }
@@ -930,6 +980,10 @@ test("hi-hat timing colors appear only on the performance on a small screen", { 
       const cross = performance.locator(`${hihat}[data-grade="${grade}"] text`);
       assert.deepEqual(await cross.evaluate(node => [getComputedStyle(node).stroke, getComputedStyle(node).fill]), [color, color]);
     }
+    await page.emulateMedia({ colorScheme: "dark" });
+    assert.equal(await unmarked.first().evaluate(node => getComputedStyle(node).fill), "rgb(232, 230, 226)");
+    const early = performance.locator(`${hihat}[data-grade="early"] text`);
+    assert.equal(await early.evaluate(node => getComputedStyle(node).fill), "rgb(160, 189, 221)");
     assert.ok(await page.locator(".take-summary").evaluate(node => node.offsetHeight <= 48 && node.scrollWidth <= node.clientWidth));
   } finally {
     await page.close();

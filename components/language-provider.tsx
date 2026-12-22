@@ -56,7 +56,7 @@ export function LanguageSelect() {
   const language = useContext(LanguageContext);
   if (!language) throw new Error("LanguageProvider is missing");
 
-  return <div className="language-control icon-button" title={t("label")}>
+  return <div className="language-control icon-select icon-button" title={t("label")}>
     <Icon name="globe" size={20} />
     <select className="language-select" aria-label={t("label")} value={language.choice}
       onChange={event => {
